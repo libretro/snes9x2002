@@ -33,6 +33,12 @@ jobs:
             tests/savestate_test.c -o savestate_test_allocs -ldl
           ./savestate_test_allocs ./snes9x2002_libretro.so
 
+      - name: ROM mapping detection
+        run: |
+          gcc -std=gnu89 -O1 -Ilibretro/libretro-common/include \
+            tests/rom_detect_test.c -o rom_detect_test -ldl
+          ./rom_detect_test ./snes9x2002_libretro.so
+
       - name: Runahead matches a straight run
         run: |
           gcc -std=gnu99 -O1 -Ilibretro/libretro-common/include -Itests \
@@ -56,8 +62,11 @@ jobs:
             -o savestate_test -ldl
           gcc $SAN -std=gnu99 -O1 $INC tests/runahead_test.c \
             -o runahead_test -ldl
+          gcc $SAN -std=gnu89 -O1 $INC tests/rom_detect_test.c \
+            -o rom_detect_test -ldl
           ./savestate_test ./snes9x2002_libretro.so
           ./runahead_test ./snes9x2002_libretro.so
+          ./rom_detect_test ./snes9x2002_libretro.so
 
       - name: Install clang sanitizer runtimes
         run: |
@@ -75,8 +84,10 @@ jobs:
             SHARED="-shared -Wl,--version-script=libretro/link.T"
           $MS -std=gnu89 $INC tests/savestate_test.c -o savestate_test -ldl
           $MS -std=gnu99 $INC tests/runahead_test.c -o runahead_test -ldl
+          $MS -std=gnu89 $INC tests/rom_detect_test.c -o rom_detect_test -ldl
           ./savestate_test ./snes9x2002_libretro.so
           ./runahead_test ./snes9x2002_libretro.so
+          ./rom_detect_test ./snes9x2002_libretro.so
 
   arm:
     runs-on: ubuntu-24.04
@@ -106,6 +117,10 @@ jobs:
             tests/runahead_test.c -o runahead_test -ldl
           qemu-arm -L /usr/arm-linux-gnueabihf \
             ./runahead_test ./snes9x2002_libretro.so
+          arm-linux-gnueabihf-gcc -marm -std=gnu89 -O1 $INC \
+            tests/rom_detect_test.c -o rom_detect_test -ldl
+          qemu-arm -L /usr/arm-linux-gnueabihf \
+            ./rom_detect_test ./snes9x2002_libretro.so
           for v in "" "-DCOUNT_ALLOCS -rdynamic"; do
             arm-linux-gnueabihf-gcc -marm -std=gnu89 -O1 $v $INC \
               tests/savestate_test.c -o savestate_test -ldl
@@ -134,3 +149,6 @@ jobs:
             -o runahead_test -ldl
           qemu-ppc -L /usr/powerpc-linux-gnu ./savestate_test ./snes9x2002_libretro.so
           qemu-ppc -L /usr/powerpc-linux-gnu ./runahead_test ./snes9x2002_libretro.so
+          powerpc-linux-gnu-gcc -std=gnu89 -O1 $INC tests/rom_detect_test.c \
+            -o rom_detect_test -ldl
+          qemu-ppc -L /usr/powerpc-linux-gnu ./rom_detect_test ./snes9x2002_libretro.so

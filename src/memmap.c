@@ -74,6 +74,17 @@ static bool8_32 AllASCII (uint8 *b, int size)
    return (TRUE);
 }
 
+/* (1 << (size - 7)) > 48, as x86 builds computed it: the shift count
+ * wraps at 32, so size bytes below 6 count as implausible too. */
+static bool8_32 ImplausibleSize (uint8 size)
+{
+    unsigned shift = (unsigned) (size - 7) & 31;
+    return shift >= 6 && shift <= 30;
+}
+
+/* The header probes read up to here, past the end of a small ROM. */
+#define HEADER_PROBE_END (0xff00 + 0x200 + 0x100)
+
 static int ScoreHiROM (bool8_32 skip_header)
 {
     int score = 0;
@@ -91,7 +102,7 @@ static int ScoreHiROM (bool8_32 skip_header)
 	score -= 4;
     if (Memory.CalculatedSize > 1024 * 1024 * 3)
 	score += 4;
-    if ((1 << (Memory.ROM [o + 0xd7] - 7)) > 48)
+    if (ImplausibleSize (Memory.ROM [o + 0xd7]))
 	score -= 1;
     if (!AllASCII (&Memory.ROM [o + 0xb0], 6))
 	score -= 1;
@@ -118,7 +129,7 @@ static int ScoreLoROM (bool8_32 skip_header)
 	score += 2;
     if (!(Memory.ROM [o + 0xfd] & 0x80))
 	score -= 4;
-    if ((1 << (Memory.ROM [o + 0xd7] - 7)) > 48)
+    if (ImplausibleSize (Memory.ROM [o + 0xd7]))
 	score -= 1;
     if (!AllASCII (&Memory.ROM [o + 0xb0], 6))
 	score -= 1;
@@ -348,6 +359,10 @@ again:
       ptr           += FileSize;
       TotalFileSize += FileSize;
    }
+
+   /* Past a small ROM the probes must see zeros, not a previous ROM. */
+   if (TotalFileSize < HEADER_PROBE_END)
+      memset (Memory.ROM + TotalFileSize, 0, HEADER_PROBE_END - TotalFileSize);
 
    hi_score = ScoreHiROM (FALSE);
    lo_score = ScoreLoROM (FALSE);

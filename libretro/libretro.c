@@ -999,7 +999,10 @@ bool retro_load_game_special(
 )
 { return false; }
 
-void retro_unload_game (void) { }
+void retro_unload_game (void)
+{
+   audio_out_buffer_deinit();
+}
 
 unsigned retro_get_region (void)
 { 
