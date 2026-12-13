@@ -1,10 +1,11 @@
 /* Runahead equivalence test for snes9x2002.
  *
- * Two independent copies of the core run the same ROM: one straight
- * through, the other the way a frontend runs ahead (serialize, run
- * frames that are thrown away, unserialize, run the real frame). Loading
- * a state must restore everything that affects emulation, so both must
- * produce identical video, audio and state after every frame.
+ * Two independent copies of the core run the same ROM (the sound ROM,
+ * then the render ROM): one straight through, the other the way a
+ * frontend runs ahead (serialize, run frames that are thrown away,
+ * unserialize, run the real frame). Loading a state must restore
+ * everything that affects emulation, so both must produce identical
+ * video, audio and state after every frame.
  *
  * usage: runahead_test <path to snes9x2002_libretro.so> */
 
@@ -17,8 +18,9 @@
 
 #include "libretro.h"
 #include "rom/sound_rom.h"
+#include "rom/render_rom.h"
 
-#define FRAMES       240
+#define FRAMES       480
 #define MAX_SAMPLES  (FRAMES * 2 * 2048)
 
 typedef struct
@@ -53,6 +55,24 @@ static record_t *sink   = NULL;
 static unsigned  last_w = 0;
 static int failures     = 0;
 static int low_pass     = 0;
+
+/* The sound ROM covers the APU and timing; the render ROM cycles through
+ * every BG mode, colour math, windows and HDMA, so stale PPU or renderer
+ * latches after a load show up as a video mismatch. */
+typedef struct
+{
+   const char *name;
+   const unsigned char *data;
+   size_t size;
+   unsigned frames;
+   int audio;
+} rom_t;
+
+static const rom_t roms[] = {
+   { "sound",  sound_rom,  sizeof(sound_rom),  240, 1 },
+   { "render", render_rom, sizeof(render_rom), 480, 0 },
+};
+static const rom_t *rom = &roms[0];
 
 static void check(int cond, const char *what)
 {
@@ -200,8 +220,8 @@ static int open_core(core_t *c, const char *path, const char *tag)
 
    memset(&info, 0, sizeof(info));
    info.path = "runahead_test.sfc";
-   info.data = sound_rom;
-   info.size = sizeof(sound_rom);
+   info.data = rom->data;
+   info.size = rom->size;
    return c->load_game(&info);
 }
 
@@ -260,7 +280,7 @@ static int compare_runs(core_t *ref, int ahead)
    s1    = (unsigned char *)malloc(size);
    s2    = (unsigned char *)malloc(size);
 
-   for (f = 0; f < FRAMES; f++)
+   for (f = 0; f < rom->frames; f++)
    {
       sink = want;
       ref->run();
@@ -288,33 +308,37 @@ static int compare_runs(core_t *ref, int ahead)
 
    if (ahead == 1 && !low_pass)
    {
-      check(energy > 0.0, "test ROM produces audio");
-      check(want->frames == FRAMES && last_w > 0, "test ROM produces video");
+      if (rom->audio)
+         check(energy > 0.0, "test ROM produces audio");
+      check(want->frames == rom->frames && last_w > 0,
+            "test ROM produces video");
    }
 
    v = first_video_mismatch(want, got);
    a = first_audio_mismatch(want, got);
 
-   sprintf(what, "runahead %d%s: video matches (first mismatch frame %ld)",
-         ahead, low_pass ? " low-pass" : "", v);
+   sprintf(what, "%s runahead %d%s: video matches (first mismatch frame "
+         "%ld)", rom->name, ahead, low_pass ? " low-pass" : "", v);
    check(v < 0, what);
 
    if (a >= 0)
    {
       size_t at = 0;
       unsigned fr = 0;
-      while (fr < FRAMES && at + want->frame_samples[fr] <= (size_t)a)
+      while (fr < rom->frames && at + want->frame_samples[fr] <= (size_t)a)
          at += want->frame_samples[fr++];
-      sprintf(what, "runahead %d%s: audio matches (first mismatch sample "
-            "%ld, frame %u)", ahead, low_pass ? " low-pass" : "", a, fr);
+      sprintf(what, "%s runahead %d%s: audio matches (first mismatch "
+            "sample %ld, frame %u)", rom->name, ahead,
+            low_pass ? " low-pass" : "", a, fr);
    }
    else
-      sprintf(what, "runahead %d%s: audio matches", ahead,
+      sprintf(what, "%s runahead %d%s: audio matches", rom->name, ahead,
             low_pass ? " low-pass" : "");
    check(a < 0, what);
 
-   sprintf(what, "runahead %d%s: states match every frame (first mismatch "
-         "after frame %ld)", ahead, low_pass ? " low-pass" : "", s_diverged);
+   sprintf(what, "%s runahead %d%s: states match every frame (first "
+         "mismatch after frame %ld)", rom->name, ahead,
+         low_pass ? " low-pass" : "", s_diverged);
    check(s_diverged < 0, what);
 
    close_core(&ra);
@@ -329,6 +353,7 @@ int main(int argc, char **argv)
 {
    core_t ref;
    int ahead;
+   unsigned r;
 
    if (argc < 2)
    {
@@ -337,10 +362,15 @@ int main(int argc, char **argv)
    }
    setenv("CORE", argv[1], 1);
 
-   for (ahead = 1; ahead <= 2; ahead++)
-      compare_runs(&ref, ahead);
-   low_pass = 1;
-   compare_runs(&ref, 1);
+   for (r = 0; r < sizeof(roms) / sizeof(roms[0]); r++)
+   {
+      rom      = &roms[r];
+      low_pass = 0;
+      for (ahead = 1; ahead <= 2; ahead++)
+         compare_runs(&ref, ahead);
+      low_pass = 1;
+      compare_runs(&ref, 1);
+   }
 
    printf("%s\n", failures ? "FAILED" : "ALL PASSED");
    return failures ? 1 : 0;

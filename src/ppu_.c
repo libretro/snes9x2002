@@ -614,6 +614,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
          {
             FLUSH_REDRAW();
 
+            GFX.r212c_s = Byte;
             PPU.RecomputeClipWindows = TRUE;
             Memory.FillRAM [Address] = Byte;
             return;
@@ -629,6 +630,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
             if (Byte & 0x1f)
                missing.subscreen = 1;
 #endif
+            GFX.r212d_s = Byte;
             PPU.RecomputeClipWindows = TRUE;
             Memory.FillRAM [Address] = Byte;
             return;
@@ -640,6 +642,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
          {
             FLUSH_REDRAW();
 
+            GFX.r212e_s = Byte;
             PPU.RecomputeClipWindows = TRUE;
          }
          break;
@@ -649,6 +652,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
          {
             FLUSH_REDRAW();
 
+            GFX.r212f_s = Byte;
             PPU.RecomputeClipWindows = TRUE;
          }
          break;
@@ -658,6 +662,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
          {
             FLUSH_REDRAW();
 
+            GFX.r2130_s = Byte;
             PPU.RecomputeClipWindows = TRUE;
 #ifdef DEBUGGER
             if ((Byte & 1) && (PPU.BGMode == 3 || PPU.BGMode == 4 || PPU.BGMode == 7))
@@ -690,6 +695,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
                   missing.fixed_colour_add = 1;
             }
 #endif
+            GFX.r2131_s = Byte;
             Memory.FillRAM[0x2131] = Byte;
          }
          break;
@@ -2321,6 +2327,13 @@ void S9xResetPPU(void)
    memset(&Memory.FillRAM [0x4000], 0, 0x100);
    // For BS Suttehakkun 2...
    memset(&Memory.FillRAM [0x1000], 0, 0x1000);
+
+   GFX.r212c_s = 0;
+   GFX.r212d_s = 0;
+   GFX.r212e_s = 0;
+   GFX.r212f_s = 0;
+   GFX.r2130_s = 0;
+   GFX.r2131_s = 0;
 }
 
 void S9xProcessMouse(int which1)

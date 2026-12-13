@@ -238,7 +238,7 @@ uint8 Depths[8][4] =
    {TILE_8BIT, TILE_4BIT, 0, 0},                 // 3
    {TILE_8BIT, TILE_2BIT, 0, 0},                 // 4
    {TILE_4BIT, TILE_2BIT, 0, 0},                 // 5
-   {TILE_8BIT, 0, 0, 0},                         // 6
+   {TILE_4BIT, 0, 0, 0},                         // 6
    {0, 0, 0, 0}                                  // 7
 };
 uint8 BGSizes [2] =
