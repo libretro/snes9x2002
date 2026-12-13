@@ -439,7 +439,10 @@ typedef struct
    int32  previous [NUM_CHANNELS * 2];
    uint16 next_sample [NUM_CHANNELS];
    uint8  env_ind [NUM_CHANNELS * 3];
+   uint8  first_vram_read;     /* EXTRA_UNSET in older states */
 } SExtraState;
+
+#define EXTRA_UNSET 0xff
 
 #undef OFFSET
 #define OFFSET(f) Offset(f, SExtraState *)
@@ -460,7 +463,8 @@ static FreezeData SnapExtra [] =
    {OFFSET(interpolate), NUM_CHANNELS, uint32_ARRAY_V},
    {OFFSET(previous), NUM_CHANNELS * 2, uint32_ARRAY_V},
    {OFFSET(next_sample), NUM_CHANNELS, uint16_ARRAY_V},
-   {OFFSET(env_ind), NUM_CHANNELS * 3, uint8_ARRAY_V}
+   {OFFSET(env_ind), NUM_CHANNELS * 3, uint8_ARRAY_V},
+   {OFFSET(first_vram_read), 1, INT_V}
 };
 
 /* The echo ring, packed straight from and into Echo []. */
@@ -506,6 +510,7 @@ static void ExtraCapture(void)
       extra.env_ind [i * 3 + 1]  = ch->env_ind_decay;
       extra.env_ind [i * 3 + 2]  = ch->env_ind_sustain;
    }
+   extra.first_vram_read     = IPPU.FirstVRAMRead ? 1 : 0;
 }
 
 /* States are taken at the start of vblank with HDMA idle, but a state
@@ -548,6 +553,8 @@ static void ExtraApply(const bool8* needs_decode)
       ch->env_ind_decay   = extra.env_ind [i * 3 + 1] & 0x7;
       ch->env_ind_sustain = extra.env_ind [i * 3 + 2] & 0x1f;
    }
+   if (extra.first_vram_read != EXTRA_UNSET)
+      IPPU.FirstVRAMRead = extra.first_vram_read != 0;
 }
 
 static void Freeze(void);
@@ -824,6 +831,7 @@ static int Unfreeze(void)
       SA1.Flags |= sa1_old_flags & (TRACE_FLAG);
    }
 #endif
+   extra.first_vram_read = EXTRA_UNSET;
    has_extra = UnfreezeStruct("EXT", &extra, SnapExtra,
                               COUNT(SnapExtra)) == SUCCESS &&
                UnfreezeStruct("ECH", Echo, SnapEcho,

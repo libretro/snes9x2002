@@ -1,9 +1,12 @@
 ; Test ROM for tests/runahead_test.c (assemble with ca65, link with
 ; tests/rom/lorom.cfg). The CPU uploads an SPC700 program through the
 ; IPL handshake, then waits for vblank in a loop while HDMA changes the
-; backdrop colour every line, with an NMI and a line IRQ counting in WRAM. The SPC700 plays a looping BRR voice and a noise
-; voice through echo and the FIR filter, keying voice 0 off and on
-; periodically so states are taken in every envelope phase.
+; backdrop colour every line, with an NMI and a line IRQ counting in WRAM.
+; The SPC700 plays a looping BRR voice and a noise voice through echo
+; and the FIR filter, keying voice 0 off and on periodically so states
+; are taken in every envelope phase. Every other frame the CPU sets the
+; VRAM address and the frame after reads VRAM back, so states are taken
+; with the first-read prefetch pending.
 
 .p816
 .smart -
@@ -21,6 +24,18 @@ reset:
    ldx #$1FFF
    txs
    stz $4200
+
+   ; force blank; VRAM words 0-1 = $2211, $4433 for the read-back
+   lda #$80
+   sta $2100
+   sta $2115
+   stz $2116
+   stz $2117
+   ldx #$2211
+   stx $2118
+   ldx #$4433
+   stx $2118
+   stz $2115                    ; reads step on the low byte
 
    ; display on, backdrop colour math with COLDATA
    lda #$0F
@@ -110,6 +125,19 @@ forever:
    lda $4212
    bmi @active
    inc $0104
+   lda $0104
+   lsr a
+   bcc @vram_address
+   lda $2139
+   sta $0106
+   lda $213A
+   sta $0107
+   bra @vram_done
+@vram_address:
+   lda #$01
+   sta $2116
+   stz $2117
+@vram_done:
    lda $0104
    and #$40
    beq @irqs_on
