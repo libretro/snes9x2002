@@ -96,6 +96,8 @@
 #include "dsp2emu.c"
 //#include "dsp3emu.cpp"
 
+SDSP2 DSP2;
+
 void (*SetDSP)(uint8, uint16) = &DSP1SetByte;
 uint8(*GetDSP)(uint16) = &DSP1GetByte;
 
@@ -112,6 +114,9 @@ void S9xResetDSP1()
    DSP1.version = version;
    DSP1.waiting4command = TRUE;
    DSP1.first_parameter = TRUE;
+
+   memset(&DSP2, 0, sizeof(DSP2));
+   DSP2.waiting4command = TRUE;
 }
 
 uint8 S9xGetDSP(uint16 address)
@@ -145,170 +150,6 @@ void S9xSetDSP(uint8 byte, uint16 address)
    //DSP1SetByte(byte, address);
 }
 
-void DSP2SetByte(uint8 byte, uint16 address)
-{
-   if ((address & 0xf000) == 0x6000 ||
-         (address >= 0x8000 && address < 0xc000))
-   {
-      if (DSP1.waiting4command)
-      {
-         DSP1.command = byte;
-         DSP1.in_index = 0;
-         DSP1.waiting4command = FALSE;
-         //       DSP1.first_parameter = TRUE;
-         //       printf("Op%02X\n",byte);
-         switch (byte)
-         {
-         case 0x01:
-            DSP1.in_count = 32;
-            break;
-         case 0x03:
-            DSP1.in_count = 1;
-            break;
-         case 0x05:
-            DSP1.in_count = 1;
-            break;
-         case 0x09:
-            DSP1.in_count = 4;
-            break;
-         case 0x06:
-            DSP1.in_count = 1;
-            break;
-         case 0x0D:
-            DSP1.in_count = 2;
-            break;
-         default:
-#if 0
-            printf("Op%02X\n", byte);
-#endif
-         case 0x0f:
-            DSP1.in_count = 0;
-            break;
-         }
-      }
-      else
-      {
-         DSP1.parameters [DSP1.in_index] = byte;
-         //       DSP1.first_parameter = FALSE;
-         DSP1.in_index++;
-      }
-
-      if (DSP1.in_count == DSP1.in_index)
-      {
-         //DSP1.parameters [DSP1.in_index] |= (byte << 8);
-         // Actually execute the command
-         DSP1.waiting4command = TRUE;
-         DSP1.out_index = 0;
-         switch (DSP1.command)
-         {
-         case 0x0D:
-            if (DSP2Op0DHasLen)
-            {
-               DSP2Op0DHasLen = false;
-               DSP1.out_count = DSP2Op0DOutLen;
-               //execute Op5
-               DSP2_Op0D();
-            }
-            else
-            {
-               DSP2Op0DInLen = DSP1.parameters[0];
-               DSP2Op0DOutLen = DSP1.parameters[1];
-               DSP1.in_index = 0;
-               DSP1.in_count = (DSP2Op0DInLen + 1) >> 1;
-               DSP2Op0DHasLen = true;
-               if (byte)
-                  DSP1.waiting4command = false;
-            }
-            break;
-         case 0x06:
-            if (DSP2Op06HasLen)
-            {
-               DSP2Op06HasLen = false;
-               DSP1.out_count = DSP2Op06Len;
-               //execute Op5
-               DSP2_Op06();
-            }
-            else
-            {
-               DSP2Op06Len = DSP1.parameters[0];
-               DSP1.in_index = 0;
-               DSP1.in_count = DSP2Op06Len;
-               DSP2Op06HasLen = true;
-               if (byte)
-                  DSP1.waiting4command = false;
-            }
-            break;
-         case 0x01:
-            DSP1.out_count = 32;
-            DSP2_Op01();
-            break;
-         case 0x09:
-            // Multiply - don't yet know if this is signed or unsigned
-            DSP2Op09Word1 = DSP1.parameters[0] | (DSP1.parameters[1] << 8);
-            DSP2Op09Word2 = DSP1.parameters[2] | (DSP1.parameters[3] << 8);
-            DSP1.out_count = 4;
-#ifdef FAST_LSB_WORD_ACCESS
-            *(uint32*)DSP1.output = DSP2Op09Word1 * DSP2Op09Word2;
-#else
-            {
-               uint32 temp    = DSP2Op09Word1 * DSP2Op09Word2;
-               DSP1.output[0] = temp & 0xFF;
-               DSP1.output[1] = (temp >> 8) & 0xFF;
-               DSP1.output[2] = (temp >> 16) & 0xFF;
-               DSP1.output[3] = (temp >> 24) & 0xFF;
-            }
-#endif
-            break;
-         case 0x05:
-            if (DSP2Op05HasLen)
-            {
-               DSP2Op05HasLen = false;
-               DSP1.out_count = DSP2Op05Len;
-               //execute Op5
-               DSP2_Op05();
-            }
-            else
-            {
-               DSP2Op05Len = DSP1.parameters[0];
-               DSP1.in_index = 0;
-               DSP1.in_count = 2 * DSP2Op05Len;
-               DSP2Op05HasLen = true;
-               if (byte)
-                  DSP1.waiting4command = false;
-            }
-            break;
-
-         case 0x03:
-            DSP2Op05Transparent = DSP1.parameters[0];
-            //DSP2Op03();
-            break;
-         case 0x0f:
-         default:
-            break;
-         }
-      }
-   }
-}
-
-uint8 DSP2GetByte(uint16 address)
-{
-   uint8 t;
-   if ((address & 0xf000) == 0x6000 ||
-         (address >= 0x8000 && address < 0xc000))
-   {
-      if (DSP1.out_count)
-      {
-         t = (uint8) DSP1.output [DSP1.out_index];
-         DSP1.out_index++;
-         if (DSP1.out_count == DSP1.out_index)
-            DSP1.out_count = 0;
-      }
-      else
-         t = 0xff;
-   }
-   else t = 0x80;
-   return t;
-}
 
 /*struct SDSP4 {
     bool8 waiting4command;

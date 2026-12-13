@@ -1,18 +1,24 @@
-; DSP-1 test ROM for tests/runahead_test.c and tests/state_trace.c
-; (assemble with ca65, link with tests/rom/render.cfg). Once per frame,
-; after vblank, the CPU runs the next few steps of a script that drives
-; the DSP-1 through its commands: write a command byte, write parameter
-; bytes (some offset by the frame count), read the results into WRAM.
-; A command takes several frames, so states are taken with commands half
-; written, half read, and with the attitude matrices and projection
-; parameters of earlier commands in force.
+; DSP-1 and DSP-2 test ROM for tests/runahead_test.c and
+; tests/state_trace.c (assemble with ca65, link with
+; tests/rom/render.cfg). Once per frame, after vblank, the CPU runs the
+; next few steps of a script that drives the DSP through its commands:
+; write a command byte, write parameter bytes (some offset by the frame
+; count), read the results into WRAM. A command takes several frames,
+; so states are taken with commands half written or half read, and, on
+; the DSP-1, with the attitude matrices and projection parameters of
+; earlier commands in force. Built with -D DSP2 it carries Dungeon
+; Master's title and drives the DSP-2 instead.
 
 .p816
 .smart -
 
 .import script
 
+.ifdef DSP2
+DSP_DR = $206000                ; DSP-2 data register
+.else
 DSP_DR = $308000                ; data register
+.endif
 FRAME  = $0000                  ; 8-bit frame counter
 STEP   = $0002                  ; 16-bit index into script
 OUT    = $0004                  ; 8-bit index into RESULTS
@@ -96,9 +102,15 @@ nmi:
    rti
 
 .segment "HEADER"
+.ifdef DSP2
+   .byte "DUNGEON MASTER       "  ; the title the core keys the DSP-2 on
+   .byte $20                  ; LoROM
+   .byte $05                  ; ROM + RAM + battery + DSP
+.else
    .byte "RUNAHEAD DSP-1 TEST  "
    .byte $20                  ; LoROM
    .byte $03                  ; ROM + DSP
+.endif
    .byte $08                  ; 256 KiB
    .byte $00                  ; no SRAM
    .byte $01, $33, $00

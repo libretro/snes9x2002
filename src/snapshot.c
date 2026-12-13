@@ -618,6 +618,32 @@ static FreezeData SnapDSP1 [] =
 };
 
 #undef OFFSET
+#define OFFSET(f) Offset(f, SDSP2 *)
+
+/* As snes9x2010 saves it */
+static FreezeData SnapDSP2 [] =
+{
+   {OFFSET(waiting4command), 1, INT_V},
+   {OFFSET(command), 1, INT_V},
+   {OFFSET(in_count), 4, INT_V},
+   {OFFSET(in_index), 4, INT_V},
+   {OFFSET(out_count), 4, INT_V},
+   {OFFSET(out_index), 4, INT_V},
+   {OFFSET(parameters), 512, uint8_ARRAY_V},
+   {OFFSET(output), 512, uint8_ARRAY_V},
+   {OFFSET(Op05HasLen), 1, INT_V},
+   {OFFSET(Op05Len), 4, INT_V},
+   {OFFSET(Op05Transparent), 1, INT_V},
+   {OFFSET(Op06HasLen), 1, INT_V},
+   {OFFSET(Op06Len), 4, INT_V},
+   {OFFSET(Op09Word1), 2, INT_V},
+   {OFFSET(Op09Word2), 2, INT_V},
+   {OFFSET(Op0DHasLen), 1, INT_V},
+   {OFFSET(Op0DOutLen), 4, INT_V},
+   {OFFSET(Op0DInLen), 4, INT_V}
+};
+
+#undef OFFSET
 #define OFFSET(f) Offset(f, FxState_s *)
 
 /* What a SuperFX run leaves for the next one, beyond its registers */
@@ -900,6 +926,9 @@ static void Freeze()
    FreezeStruct("ECH", Echo, SnapEcho, COUNT(SnapEcho));
    if (Settings.DSP1Master)
       FreezeStruct("DP1", &DSP1, SnapDSP1, COUNT(SnapDSP1));
+   /* version 1 is the DSP-2 (Dungeon Master) */
+   if (Settings.DSP1Master && DSP1.version == 1)
+      FreezeStruct("DP2", &DSP2, SnapDSP2, COUNT(SnapDSP2));
    if (Settings.SuperFX)
    {
       FxState_s fx;
@@ -1059,6 +1088,8 @@ static int Unfreeze(void)
                               COUNT(SnapEcho)) == SUCCESS;
    if (has_extra && Settings.DSP1Master)
       UnfreezeStruct("DP1", &DSP1, SnapDSP1, COUNT(SnapDSP1));
+   if (has_extra && Settings.DSP1Master && DSP1.version == 1)
+      UnfreezeStruct("DP2", &DSP2, SnapDSP2, COUNT(SnapDSP2));
    if (has_extra && Settings.SuperFX)
    {
       FxState_s fx;
@@ -1397,6 +1428,8 @@ int32 SnapshotSize(void)
    len += StructSize("ECH", SnapEcho, COUNT(SnapEcho));
    if (Settings.DSP1Master)
       len += StructSize("DP1", SnapDSP1, COUNT(SnapDSP1));
+   if (Settings.DSP1Master && DSP1.version == 1)
+      len += StructSize("DP2", SnapDSP2, COUNT(SnapDSP2));
    if (Settings.SuperFX)
       len += StructSize("SFX", SnapFX, COUNT(SnapFX));
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds sound_rom.h, render_rom.h, dsp_rom.h, gsu_rom.h and
+"""Builds sound_rom.h, render_rom.h, dsp_rom.h, dsp2_rom.h, gsu_rom.h and
 gsu_sliced_rom.h from sound.s, render.s, dsp.s and gsu.s (needs ca65/ld65
-from cc65); the tables for render.s and the command script for dsp.s are
+from cc65); the tables for render.s and the command scripts for dsp.s are
 generated here.
 
 usage: python3 -I tests/rom/mkrom.py   (from the repository root)
@@ -167,6 +167,43 @@ def dsp_script():
     return "\n".join(lines) + "\n"
 
 
+def dsp2_script():
+    """Command script for dsp.s built with -D DSP2, in the same format."""
+    out = []
+    def wr(b, vary=False):
+        out.extend([1 if vary else 0, b & 0xFF])
+    def rd(n):
+        out.extend([2, 0] * n)
+    # multiply
+    wr(0x09); wr(0x34, True); wr(0x12); wr(0x78); wr(0x56); rd(4)
+    # bitmap to bitplanes, 32 bytes each way
+    wr(0x01)
+    for i in range(32):
+        wr((i * 37 + 11) & 0xFF, i == 0)
+    rd(32)
+    # transparent colour, then replace with it
+    wr(0x03); wr(0x05)
+    wr(0x05); wr(8)
+    for i in range(16):
+        wr((i * 0x13 + 0x50) & 0xFF, i == 3)
+    rd(8)
+    # reverse
+    wr(0x06); wr(8)
+    for i in range(8):
+        wr((i * 0x29 + 0x17) & 0xFF, i == 1)
+    rd(8)
+    # scale 8 pixels to 16
+    wr(0x0D); wr(8); wr(16)
+    for i in range(4):
+        wr((i * 0x31 + 0x0F) & 0xFF, i == 2)
+    rd(16)
+    out += [0xFF, 0]
+    lines = ['.export script', '.segment "RODATA"', "script:"]
+    for i in range(0, len(out), 16):
+        lines.append("   .byte " + ", ".join("$%02X" % b for b in out[i:i + 16]))
+    return "\n".join(lines) + "\n"
+
+
 def assemble(name, cfg, extra=None, defines=()):
     with tempfile.TemporaryDirectory() as tmp:
         objs = []
@@ -213,5 +250,6 @@ def finish(rom, name, src=None):
 finish(assemble("sound", "lorom.cfg"), "sound")
 finish(assemble("render", "render.cfg", render_tables()), "render")
 finish(assemble("dsp", "render.cfg", dsp_script()), "dsp")
+finish(assemble("dsp", "render.cfg", dsp2_script(), ["DSP2"]), "dsp2", "dsp")
 finish(assemble("gsu", "lorom.cfg"), "gsu")
 finish(assemble("gsu", "lorom.cfg", defines=["SLICED"]), "gsu_sliced", "gsu")

@@ -342,4 +342,32 @@ void S9xSetDSP(uint8 Byte, uint16 Address);
 
 extern SDSP1 DSP1;
 
+typedef struct
+{
+	uint8_t	waiting4command;
+	uint8_t	command;
+	uint32_t	in_count;
+	uint32_t	in_index;
+	uint32_t	out_count;
+	uint32_t	out_index;
+	uint8_t	parameters[512];
+	uint8_t	output[512];
+
+	uint8_t	Op05HasLen;
+	int32_t	Op05Len;
+	uint8_t	Op05Transparent;
+
+	uint8_t	Op06HasLen;
+	int32_t	Op06Len;
+
+	uint16_t	Op09Word1;
+	uint16_t	Op09Word2;
+
+	uint8_t	Op0DHasLen;
+	int32_t	Op0DOutLen;
+	int32_t	Op0DInLen;
+} SDSP2;
+
+extern SDSP2 DSP2;
+
 #endif
