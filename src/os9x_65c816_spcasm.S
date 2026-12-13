@@ -25,6 +25,7 @@
 		LDR		R0,[reg_cpu_var,#APUExecuting_ofs]
 		CMP 		R0,#1   @ spc700 enabled, hack mode off
 		BNE		    43211f
+		LDR		R0,[reg_cpu_var,#APU_Cycles]
         SUBS	    R0,reg_cycles,R0 @ reg_cycles == NextEvent
         BLE         43211f
 		PREPARE_C_CALL_LIGHTR12
