@@ -421,6 +421,201 @@ static FreezeData SnapSA1 [] =
 };
 #endif
 
+#undef OFFSET
+#define OFFSET(f) Offset(f, SDSP1 *)
+
+/* As snes9x2010 saves it, so DSP-1 games keep their state across a load. */
+static FreezeData SnapDSP1 [] =
+{
+   {OFFSET(waiting4command), 1, INT_V},
+   {OFFSET(first_parameter), 1, INT_V},
+   {OFFSET(command), 1, INT_V},
+   {OFFSET(in_count), 4, INT_V},
+   {OFFSET(in_index), 4, INT_V},
+   {OFFSET(out_count), 4, INT_V},
+   {OFFSET(out_index), 4, INT_V},
+   {OFFSET(parameters), 512, uint8_ARRAY_V},
+   {OFFSET(output), 512, uint8_ARRAY_V},
+   {OFFSET(CentreX), 2, INT_V},
+   {OFFSET(CentreY), 2, INT_V},
+   {OFFSET(VOffset), 2, INT_V},
+   {OFFSET(VPlane_C), 2, INT_V},
+   {OFFSET(VPlane_E), 2, INT_V},
+   {OFFSET(SinAas), 2, INT_V},
+   {OFFSET(CosAas), 2, INT_V},
+   {OFFSET(SinAzs), 2, INT_V},
+   {OFFSET(CosAzs), 2, INT_V},
+   {OFFSET(SinAZS), 2, INT_V},
+   {OFFSET(CosAZS), 2, INT_V},
+   {OFFSET(SecAZS_C1), 2, INT_V},
+   {OFFSET(SecAZS_E1), 2, INT_V},
+   {OFFSET(SecAZS_C2), 2, INT_V},
+   {OFFSET(SecAZS_E2), 2, INT_V},
+   {OFFSET(Nx), 2, INT_V},
+   {OFFSET(Ny), 2, INT_V},
+   {OFFSET(Nz), 2, INT_V},
+   {OFFSET(Gx), 2, INT_V},
+   {OFFSET(Gy), 2, INT_V},
+   {OFFSET(Gz), 2, INT_V},
+   {OFFSET(C_Les), 2, INT_V},
+   {OFFSET(E_Les), 2, INT_V},
+   {OFFSET(G_Les), 2, INT_V},
+   {OFFSET(Op00Multiplicand), 2, INT_V},
+   {OFFSET(Op00Multiplier), 2, INT_V},
+   {OFFSET(Op00Result), 2, INT_V},
+   {OFFSET(Op20Multiplicand), 2, INT_V},
+   {OFFSET(Op20Multiplier), 2, INT_V},
+   {OFFSET(Op20Result), 2, INT_V},
+   {OFFSET(Op10Coefficient), 2, INT_V},
+   {OFFSET(Op10Exponent), 2, INT_V},
+   {OFFSET(Op10CoefficientR), 2, INT_V},
+   {OFFSET(Op10ExponentR), 2, INT_V},
+   {OFFSET(Op04Angle), 2, INT_V},
+   {OFFSET(Op04Radius), 2, INT_V},
+   {OFFSET(Op04Sin), 2, INT_V},
+   {OFFSET(Op04Cos), 2, INT_V},
+   {OFFSET(Op0CA), 2, INT_V},
+   {OFFSET(Op0CX1), 2, INT_V},
+   {OFFSET(Op0CY1), 2, INT_V},
+   {OFFSET(Op0CX2), 2, INT_V},
+   {OFFSET(Op0CY2), 2, INT_V},
+   {OFFSET(Op02FX), 2, INT_V},
+   {OFFSET(Op02FY), 2, INT_V},
+   {OFFSET(Op02FZ), 2, INT_V},
+   {OFFSET(Op02LFE), 2, INT_V},
+   {OFFSET(Op02LES), 2, INT_V},
+   {OFFSET(Op02AAS), 2, INT_V},
+   {OFFSET(Op02AZS), 2, INT_V},
+   {OFFSET(Op02VOF), 2, INT_V},
+   {OFFSET(Op02VVA), 2, INT_V},
+   {OFFSET(Op02CX), 2, INT_V},
+   {OFFSET(Op02CY), 2, INT_V},
+   {OFFSET(Op0AVS), 2, INT_V},
+   {OFFSET(Op0AA), 2, INT_V},
+   {OFFSET(Op0AB), 2, INT_V},
+   {OFFSET(Op0AC), 2, INT_V},
+   {OFFSET(Op0AD), 2, INT_V},
+   {OFFSET(Op06X), 2, INT_V},
+   {OFFSET(Op06Y), 2, INT_V},
+   {OFFSET(Op06Z), 2, INT_V},
+   {OFFSET(Op06H), 2, INT_V},
+   {OFFSET(Op06V), 2, INT_V},
+   {OFFSET(Op06M), 2, INT_V},
+   {OFFSET(Op01m), 2, INT_V},
+   {OFFSET(Op01Zr), 2, INT_V},
+   {OFFSET(Op01Xr), 2, INT_V},
+   {OFFSET(Op01Yr), 2, INT_V},
+   {OFFSET(Op11m), 2, INT_V},
+   {OFFSET(Op11Zr), 2, INT_V},
+   {OFFSET(Op11Xr), 2, INT_V},
+   {OFFSET(Op11Yr), 2, INT_V},
+   {OFFSET(Op21m), 2, INT_V},
+   {OFFSET(Op21Zr), 2, INT_V},
+   {OFFSET(Op21Xr), 2, INT_V},
+   {OFFSET(Op21Yr), 2, INT_V},
+   {OFFSET(Op0DX), 2, INT_V},
+   {OFFSET(Op0DY), 2, INT_V},
+   {OFFSET(Op0DZ), 2, INT_V},
+   {OFFSET(Op0DF), 2, INT_V},
+   {OFFSET(Op0DL), 2, INT_V},
+   {OFFSET(Op0DU), 2, INT_V},
+   {OFFSET(Op1DX), 2, INT_V},
+   {OFFSET(Op1DY), 2, INT_V},
+   {OFFSET(Op1DZ), 2, INT_V},
+   {OFFSET(Op1DF), 2, INT_V},
+   {OFFSET(Op1DL), 2, INT_V},
+   {OFFSET(Op1DU), 2, INT_V},
+   {OFFSET(Op2DX), 2, INT_V},
+   {OFFSET(Op2DY), 2, INT_V},
+   {OFFSET(Op2DZ), 2, INT_V},
+   {OFFSET(Op2DF), 2, INT_V},
+   {OFFSET(Op2DL), 2, INT_V},
+   {OFFSET(Op2DU), 2, INT_V},
+   {OFFSET(Op03F), 2, INT_V},
+   {OFFSET(Op03L), 2, INT_V},
+   {OFFSET(Op03U), 2, INT_V},
+   {OFFSET(Op03X), 2, INT_V},
+   {OFFSET(Op03Y), 2, INT_V},
+   {OFFSET(Op03Z), 2, INT_V},
+   {OFFSET(Op13F), 2, INT_V},
+   {OFFSET(Op13L), 2, INT_V},
+   {OFFSET(Op13U), 2, INT_V},
+   {OFFSET(Op13X), 2, INT_V},
+   {OFFSET(Op13Y), 2, INT_V},
+   {OFFSET(Op13Z), 2, INT_V},
+   {OFFSET(Op23F), 2, INT_V},
+   {OFFSET(Op23L), 2, INT_V},
+   {OFFSET(Op23U), 2, INT_V},
+   {OFFSET(Op23X), 2, INT_V},
+   {OFFSET(Op23Y), 2, INT_V},
+   {OFFSET(Op23Z), 2, INT_V},
+   {OFFSET(Op14Zr), 2, INT_V},
+   {OFFSET(Op14Xr), 2, INT_V},
+   {OFFSET(Op14Yr), 2, INT_V},
+   {OFFSET(Op14U), 2, INT_V},
+   {OFFSET(Op14F), 2, INT_V},
+   {OFFSET(Op14L), 2, INT_V},
+   {OFFSET(Op14Zrr), 2, INT_V},
+   {OFFSET(Op14Xrr), 2, INT_V},
+   {OFFSET(Op14Yrr), 2, INT_V},
+   {OFFSET(Op0EH), 2, INT_V},
+   {OFFSET(Op0EV), 2, INT_V},
+   {OFFSET(Op0EX), 2, INT_V},
+   {OFFSET(Op0EY), 2, INT_V},
+   {OFFSET(Op0BX), 2, INT_V},
+   {OFFSET(Op0BY), 2, INT_V},
+   {OFFSET(Op0BZ), 2, INT_V},
+   {OFFSET(Op0BS), 2, INT_V},
+   {OFFSET(Op1BX), 2, INT_V},
+   {OFFSET(Op1BY), 2, INT_V},
+   {OFFSET(Op1BZ), 2, INT_V},
+   {OFFSET(Op1BS), 2, INT_V},
+   {OFFSET(Op2BX), 2, INT_V},
+   {OFFSET(Op2BY), 2, INT_V},
+   {OFFSET(Op2BZ), 2, INT_V},
+   {OFFSET(Op2BS), 2, INT_V},
+   {OFFSET(Op28X), 2, INT_V},
+   {OFFSET(Op28Y), 2, INT_V},
+   {OFFSET(Op28Z), 2, INT_V},
+   {OFFSET(Op28R), 2, INT_V},
+   {OFFSET(Op1CX), 2, INT_V},
+   {OFFSET(Op1CY), 2, INT_V},
+   {OFFSET(Op1CZ), 2, INT_V},
+   {OFFSET(Op1CXBR), 2, INT_V},
+   {OFFSET(Op1CYBR), 2, INT_V},
+   {OFFSET(Op1CZBR), 2, INT_V},
+   {OFFSET(Op1CXAR), 2, INT_V},
+   {OFFSET(Op1CYAR), 2, INT_V},
+   {OFFSET(Op1CZAR), 2, INT_V},
+   {OFFSET(Op1CX1), 2, INT_V},
+   {OFFSET(Op1CY1), 2, INT_V},
+   {OFFSET(Op1CZ1), 2, INT_V},
+   {OFFSET(Op1CX2), 2, INT_V},
+   {OFFSET(Op1CY2), 2, INT_V},
+   {OFFSET(Op1CZ2), 2, INT_V},
+   {OFFSET(Op0FRamsize), 2, INT_V},
+   {OFFSET(Op0FPass), 2, INT_V},
+   {OFFSET(Op2FUnknown), 2, INT_V},
+   {OFFSET(Op2FSize), 2, INT_V},
+   {OFFSET(Op08X), 2, INT_V},
+   {OFFSET(Op08Y), 2, INT_V},
+   {OFFSET(Op08Z), 2, INT_V},
+   {OFFSET(Op08Ll), 2, INT_V},
+   {OFFSET(Op08Lh), 2, INT_V},
+   {OFFSET(Op18X), 2, INT_V},
+   {OFFSET(Op18Y), 2, INT_V},
+   {OFFSET(Op18Z), 2, INT_V},
+   {OFFSET(Op18R), 2, INT_V},
+   {OFFSET(Op18D), 2, INT_V},
+   {OFFSET(Op38X), 2, INT_V},
+   {OFFSET(Op38Y), 2, INT_V},
+   {OFFSET(Op38Z), 2, INT_V},
+   {OFFSET(Op38R), 2, INT_V},
+   {OFFSET(matrixA), 9, uint16_ARRAY_V},
+   {OFFSET(matrixB), 9, uint16_ARRAY_V},
+   {OFFSET(matrixC), 9, uint16_ARRAY_V}
+};
+
 /* Runtime state the original blocks leave out. Optional and last in the
  * stream, so older cores ignore it and older states load without it. */
 typedef struct
@@ -560,8 +755,6 @@ static void ExtraApply(const bool8* needs_decode)
 
 static void Freeze(void);
 static int Unfreeze(void);
-static uint8* FreezeLend(char* name, int len);
-static int UnfreezeHeader(char* name, int* len);
 void FreezeStruct(char* name, void* base, FreezeData* fields,
                   int num_fields);
 void FreezeBlock(char* name, uint8* block, int size);
@@ -689,11 +882,7 @@ static void Freeze()
    FreezeStruct("EXT", &extra, SnapExtra, COUNT(SnapExtra));
    FreezeStruct("ECH", Echo, SnapEcho, COUNT(SnapEcho));
    if (Settings.DSP1Master)
-   {
-      uint8* p = FreezeLend("DS1", S9xDSP1StateSize());
-      if (p)
-         S9xDSP1PackState(p);
-   }
+      FreezeStruct("DP1", &DSP1, SnapDSP1, COUNT(SnapDSP1));
    S9xSetSoundMute(FALSE);
 }
 
@@ -709,7 +898,6 @@ static int Unfreeze(void)
    unsigned int i;
    bool8 has_extra;
    bool8 needs_decode [NUM_CHANNELS];
-   int ds1_len;
 
    unsigned int len = strlen(SNAPSHOT_MAGIC) + 1 + 4 + 1;
    if (statef_read(buffer, len) != (int)len)
@@ -846,14 +1034,8 @@ static int Unfreeze(void)
                               COUNT(SnapExtra)) == SUCCESS &&
                UnfreezeStruct("ECH", Echo, SnapEcho,
                               COUNT(SnapEcho)) == SUCCESS;
-   if (has_extra && Settings.DSP1Master &&
-         UnfreezeHeader("DS1", &ds1_len) == SUCCESS)
-   {
-      const uint8* p = (const uint8*) statef_lend(ds1_len);
-      if (!p)
-         return (WRONG_FORMAT);
-      S9xDSP1UnpackState(p, ds1_len);
-   }
+   if (has_extra && Settings.DSP1Master)
+      UnfreezeStruct("DP1", &DSP1, SnapDSP1, COUNT(SnapDSP1));
    for (i = 0; i < NUM_CHANNELS; i++)
       needs_decode [i] = SoundData.channels [i].needs_decode;
    S9xFixSoundAfterSnapshotLoad();
@@ -1184,7 +1366,7 @@ int32 SnapshotSize(void)
    len += StructSize("EXT", SnapExtra, COUNT(SnapExtra));
    len += StructSize("ECH", SnapEcho, COUNT(SnapEcho));
    if (Settings.DSP1Master)
-      len += BlockSize("DS1", S9xDSP1StateSize());
+      len += StructSize("DP1", SnapDSP1, COUNT(SnapDSP1));
 
    return len;
 }

@@ -1,12 +1,10 @@
 /* Savestate trace for snes9x2002, for comparing builds.
  *
- * Runs the sound and render test ROMs and prints a hash of the
+ * Runs the sound, render and DSP-1 test ROMs and prints a hash of the
  * serialized state after every frame. States are a portable format, so
  * every build (x86 or ARM_ASM renderer, 32- or 64-bit, either byte
  * order) must print the same trace. CI diffs the traces of different
- * builds against each other. The DSP-1 ROM is left out: the DSP-1
- * emulation computes in float, and hosts that fuse multiply-adds round
- * differently.
+ * builds against each other.
  *
  * With "save <dir>" it also writes the state taken after frame
  * LOAD_FRAME of each ROM; with "load <dir>" it loads those states at
@@ -23,6 +21,7 @@
 #include "libretro.h"
 #include "rom/sound_rom.h"
 #include "rom/render_rom.h"
+#include "rom/dsp_rom.h"
 
 #define LOAD_FRAME 100
 
@@ -37,6 +36,7 @@ typedef struct
 static const rom_t roms[] = {
    { "sound",  sound_rom,  sizeof(sound_rom),  240 },
    { "render", render_rom, sizeof(render_rom), 480 },
+   { "dsp",    dsp_rom,    sizeof(dsp_rom),    480 },
 };
 
 static bool env_cb(unsigned cmd, void *data)
