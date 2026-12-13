@@ -498,6 +498,10 @@ void DrawNoZTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCoun
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + 56 - StartLine) bp_ = (pCache + 56 - StartLine);
          __asm__ volatile(
             "2:					\n"
 #define FN(p)  \
@@ -524,20 +528,18 @@ void DrawNoZTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCoun
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + 56 - StartLine)
-            // clobbered
-            : "r0", "r1", "cc" // r8 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r0", "r1", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + 56 - StartLine) bp_ = (pCache + 56 - StartLine);
          __asm__ volatile(
             "2:					\n"
 #define FN1(p)  \
@@ -564,23 +566,21 @@ void DrawNoZTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCoun
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + 56 - StartLine)
-            // clobbered
-            : "r0", "r1", "cc" // r8 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r0", "r1", "cc"
          );
+         }
       }
    }
    else
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + StartLine) bp_ = (pCache + StartLine);
          __asm__ volatile(
             "2:					\n"
             FN(0)
@@ -593,20 +593,18 @@ void DrawNoZTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCoun
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + StartLine)
-            // clobbered
-            : "r0", "r1", "cc" // r8 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r0", "r1", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + StartLine) bp_ = (pCache + StartLine);
          __asm__ volatile(
             "2:					\n"
             FN1(0)
@@ -619,17 +617,11 @@ void DrawNoZTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCoun
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + StartLine)
-            // clobbered
-            : "r0", "r1", "cc" // r8 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r0", "r1", "cc"
          );
+         }
 
       }
    }
@@ -648,6 +640,10 @@ void DrawTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + 56 - StartLine) bp_ = (pCache + 56 - StartLine);
          __asm__ volatile(
             "2:					\n"
 #define FN(p)  \
@@ -680,21 +676,18 @@ void DrawTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + 56 - StartLine)
-            // clobbered
-            : "r9", "r8", "cc" // r8 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r9", "r8", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + 56 - StartLine) bp_ = (pCache + 56 - StartLine);
          __asm__ volatile(
             "2:						\n"
 #define FN1(p)  \
@@ -727,24 +720,21 @@ void DrawTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + 56 - StartLine)
-            // clobbered
-            : "r9", "r8", "cc" // r8 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r9", "r8", "cc"
          );
+         }
       }
    }
    else
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + StartLine) bp_ = (pCache + StartLine);
          __asm__ volatile(
             "2:					\n"
             FN(0)
@@ -757,21 +747,18 @@ void DrawTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + StartLine)
-            // clobbered
-            : "r9", "r8", "cc" // r8 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r9", "r8", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+         __typeof__(pCache + StartLine) bp_ = (pCache + StartLine);
          __asm__ volatile(
             "2:						\n"
             FN1(0)
@@ -784,18 +771,11 @@ void DrawTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
             "	add	%[depth], %[depth], #320	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [colors] "r"(GFX.ScreenColors),
-            [depth] "r"(GFX.DB + Offset),
-            [bp] "r"(pCache + StartLine)
-            // clobbered
-            : "r9", "r8", "cc" // r8, r9 & flags
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors)
+            : "r9", "r8", "cc"
          );
+         }
 
       }
    }
@@ -849,6 +829,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -859,23 +844,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine - StartPixel) bp_ = (pCache + 56 - StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -886,26 +867,22 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
       }
       else
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -916,23 +893,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine - StartPixel) bp_ = (pCache + StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -943,20 +916,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
 
          }
       }
@@ -967,6 +931,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -979,23 +948,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine - StartPixel) bp_ = (pCache + 56 - StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1008,26 +973,22 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
       }
       else
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -1039,23 +1000,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine - StartPixel) bp_ = (pCache + StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -1067,20 +1024,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
 
          }
       }
@@ -1092,6 +1040,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1105,23 +1058,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine - StartPixel) bp_ = (pCache + 56 - StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1135,26 +1084,22 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
       }
       else
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -1167,23 +1112,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine - StartPixel) bp_ = (pCache + StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -1196,20 +1137,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
 
          }
       }
@@ -1221,6 +1153,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1235,23 +1172,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine - StartPixel) bp_ = (pCache + 56 - StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1266,26 +1199,22 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
       }
       else
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -1299,23 +1228,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine - StartPixel) bp_ = (pCache + StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -1329,20 +1254,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
 
          }
       }
@@ -1354,6 +1270,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1369,23 +1290,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine - StartPixel) bp_ = (pCache + 56 - StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1401,26 +1318,22 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
       }
       else
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -1435,23 +1348,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine - StartPixel) bp_ = (pCache + StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -1466,20 +1375,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
 
          }
       }
@@ -1491,6 +1391,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1507,23 +1412,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine - StartPixel) bp_ = (pCache + 56 - StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1540,26 +1441,22 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
       }
       else
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -1575,23 +1472,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine - StartPixel) bp_ = (pCache + StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -1607,20 +1500,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
 
          }
       }
@@ -1632,6 +1516,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1649,23 +1538,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + 56 - StartLine - StartPixel) bp_ = (pCache + 56 - StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
 
@@ -1683,26 +1568,22 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + 56 - StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
       }
       else
       {
          if (!(Tile & H_FLIP))
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN(0)
@@ -1719,23 +1600,19 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine + StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(LineCount) lcount_ = (LineCount);
+            __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+            __typeof__(GFX.DB + Offset) depth_ = (GFX.DB + Offset);
+            __typeof__(pCache + StartLine - StartPixel) bp_ = (pCache + StartLine - StartPixel);
             __asm__ volatile(
                "2:					\n"
                FN1(0)
@@ -1752,20 +1629,11 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
                "	add	%[depth], %[depth], #320	\n"
                "	subs 	%[lcount], %[lcount], #1	\n"
                "	bne	2b"
-               // output
-               :  // none
-               // input
-               : [lcount] "r"(LineCount),
-               [gfx_z1] "r"(GFX.Z1),
-               [gfx_z2] "r"(GFX.Z2),
-               [screen] "r"((uint16*) GFX.S + Offset),
-               [colors] "r"(GFX.ScreenColors),
-               [depth] "r"(GFX.DB + Offset),
-               [width] "r"(Width),
-               [bp] "r"(pCache + StartLine - StartPixel)
-               // clobbered
-               : "r9", "r8", "cc" // r9 & flags
+               : [lcount] "+r" (lcount_), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+               : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [width] "r"(Width)
+               : "r9", "r8", "cc"
             );
+            }
 
          }
       }

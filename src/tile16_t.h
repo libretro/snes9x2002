@@ -82,6 +82,9 @@ DEC_DRAWNOZ(ROPNAME)
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:					\n"
 
@@ -92,24 +95,16 @@ DEC_DRAWNOZ(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            [delta] "r"(GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + 56 - StartLine)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [delta] "r"(GFX.Delta << 1), [fixedcolour] "r"(GFX.FixedColour), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + 56 - StartLine)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:						\n"
             ROW1("#8")
@@ -118,27 +113,19 @@ DEC_DRAWNOZ(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            [delta] "r"(GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + 56 - StartLine + 7)
-            // clobbered
+            : [lcount] "+r"(LineCount), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [delta] "r"(GFX.Delta << 1), [fixedcolour] "r"(GFX.FixedColour), [screen] "r"((uint16*) GFX.S + Offset), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + 56 - StartLine + 7)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
    }
    else
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:					\n"
             ROW("#8")
@@ -147,24 +134,17 @@ DEC_DRAWNOZ(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            [delta] "r"(GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + StartLine)
-            // clobbered
+            : [lcount] "+r"(LineCount), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [delta] "r"(GFX.Delta << 1), [fixedcolour] "r"(GFX.FixedColour), [screen] "r"((uint16*) GFX.S + Offset), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + StartLine)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:						\n"
             ROW1("#8")
@@ -174,22 +154,11 @@ DEC_DRAWNOZ(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            [delta] "r"(GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + StartLine + 7)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [delta] "r"(GFX.Delta << 1), [fixedcolour] "r"(GFX.FixedColour), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + StartLine + 7)
             : "r8", "r9", "r10", "cc"
          );
+         }
 
       }
    }
@@ -279,6 +248,9 @@ DEC_DRAW(ROPNAME)
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:					\n"
 
@@ -289,24 +261,16 @@ DEC_DRAW(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + 56 - StartLine)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + 56 - StartLine)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:						\n"
             ROW1("#8")
@@ -315,27 +279,19 @@ DEC_DRAW(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + 56 - StartLine + 7)
-            // clobbered
+            : [lcount] "+r"(LineCount), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [screen] "r"((uint16*) GFX.S + Offset), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + 56 - StartLine + 7)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
    }
    else
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:					\n"
             ROW("#8")
@@ -344,24 +300,17 @@ DEC_DRAW(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + StartLine)
-            // clobbered
+            : [lcount] "+r"(LineCount), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [screen] "r"((uint16*) GFX.S + Offset), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + StartLine)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
          __asm__ volatile(
             "2:						\n"
             ROW1("#8")
@@ -371,22 +320,11 @@ DEC_DRAW(ROPNAME)
             "	add	%[depth], %[depth], #(320-8)	\n"
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + StartLine + 7)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [subdepth] "r"(GFX.DepthDelta - 1), [bp] "r"(pCache + StartLine + 7)
             : "r8", "r9", "r10", "cc"
          );
+         }
 
       }
    }
@@ -404,6 +342,10 @@ DEC_DRAWCLIPPED(ROPNAME)
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
+         __typeof__(pCache + 56 - StartLine + StartPixel) bp_ = (pCache + 56 - StartLine + StartPixel);
          __asm__ volatile(
             "2:					\n"
 
@@ -421,25 +363,18 @@ DEC_DRAWCLIPPED(ROPNAME)
             // --
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [width] "r"(Width),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + 56 - StartLine + StartPixel)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [width] "r"(Width), [subdepth] "r"(GFX.DepthDelta - 1)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
+         __typeof__(pCache + 56 - StartLine - StartPixel + 7) bp_ = (pCache + 56 - StartLine - StartPixel + 7);
          __asm__ volatile(
             "2:					\n"
             ROW1("%[width]")
@@ -455,28 +390,21 @@ DEC_DRAWCLIPPED(ROPNAME)
             // --
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [width] "r"(Width),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + 56 - StartLine - StartPixel + 7)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [width] "r"(Width), [subdepth] "r"(GFX.DepthDelta - 1)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
    }
    else
    {
       if (!(Tile & H_FLIP))
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
+         __typeof__(pCache + StartLine + StartPixel) bp_ = (pCache + StartLine + StartPixel);
          __asm__ volatile(
             "2:					\n"
             ROW("%[width]")
@@ -492,25 +420,18 @@ DEC_DRAWCLIPPED(ROPNAME)
             // --
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [width] "r"(Width),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + StartLine + StartPixel)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [width] "r"(Width), [subdepth] "r"(GFX.DepthDelta - 1)
             : "r8", "r9", "r10", "cc"
          );
+         }
       }
       else
       {
+         {
+         __typeof__((uint16*) GFX.S + Offset) screen_ = ((uint16*) GFX.S + Offset);
+         __typeof__(GFX.ZBuffer + Offset) depth_ = (GFX.ZBuffer + Offset);
+         __typeof__(pCache + StartLine - StartPixel + 7) bp_ = (pCache + StartLine - StartPixel + 7);
          __asm__ volatile(
             "2:					\n"
             ROW1("%[width]")
@@ -526,22 +447,11 @@ DEC_DRAWCLIPPED(ROPNAME)
             // --
             "	subs 	%[lcount], %[lcount], #1	\n"
             "	bne	2b"
-            // output
-            : [lcount] "+r"(LineCount)
-            // input
-            : [gfx_z1] "r"(GFX.Z1),
-            [gfx_z2] "r"(GFX.Z2),
-            [colors] "r"(GFX.ScreenColors),
-            //[delta] "r" (GFX.Delta << 1),
-            [fixedcolour] "r"(GFX.FixedColour),
-            [width] "r"(Width),
-            [screen] "r"((uint16*) GFX.S + Offset),
-            [depth] "r"(GFX.ZBuffer + Offset),
-            [subdepth] "r"(GFX.DepthDelta - 1),
-            [bp] "r"(pCache + StartLine - StartPixel + 7)
-            // clobbered
+            : [lcount] "+r"(LineCount), [screen] "+r" (screen_), [depth] "+r" (depth_), [bp] "+r" (bp_)
+            : [gfx_z1] "r"(GFX.Z1), [gfx_z2] "r"(GFX.Z2), [colors] "r"(GFX.ScreenColors), [fixedcolour] "r"(GFX.FixedColour), [width] "r"(Width), [subdepth] "r"(GFX.DepthDelta - 1)
             : "r8", "r9", "r10", "cc"
          );
+         }
 
       }
    }

@@ -326,6 +326,11 @@ void DrawBGMode7Background16NewR1R2(uint8* Screen)
             aa = l->MatrixA;
             cc = l->MatrixC;
          }
+         {
+         __typeof__(Right - Left) x_ = (Right - Left);
+         __typeof__(l->MatrixA * (startx + xx) + BB) AA_ = (l->MatrixA * (startx + xx) + BB);
+         __typeof__(l->MatrixC * (startx + xx) + DD) CC_ = (l->MatrixC * (startx + xx) + DD);
+         __typeof__(p) p_ = (p);
          __asm__ volatile(
             "1:						\n"
             "	mov	r3, %[AA], asr #18		\n"
@@ -365,19 +370,11 @@ void DrawBGMode7Background16NewR1R2(uint8* Screen)
             "	subs	%[x], %[x], #1			\n"
             "	bne	1b				\n"
             "3:						\n"
-            :
-            : [x] "r"(Right - Left),
-            [AA] "r"(l->MatrixA * (startx + xx) + BB),
-            [CC] "r"(l->MatrixC * (startx + xx) + DD),
-            [daa] "r"(aa),
-            [dcc] "r"(cc),
-            [VRAM] "r"(Memory.VRAM),
-            [colors] "r"(GFX.ScreenColors),
-            [p] "r"(p),
-            [AndByX] "r"(AndByX),
-            [AndByY] "r"(AndByY)
+            : [x] "+r" (x_), [AA] "+r" (AA_), [CC] "+r" (CC_), [p] "+r" (p_)
+            : [daa] "r"(aa), [dcc] "r"(cc), [VRAM] "r"(Memory.VRAM), [colors] "r"(GFX.ScreenColors), [AndByX] "r"(AndByX), [AndByY] "r"(AndByY)
             : "r0", "r1", "r3", "cc"
          );
+         }
       }
    }
 }
@@ -461,6 +458,11 @@ void DrawBGMode7Background16NewR0(uint8* Screen)
             aa = l->MatrixA;
             cc = l->MatrixC;
          }
+         {
+         __typeof__(Right - Left) x_ = (Right - Left);
+         __typeof__(l->MatrixA * (startx + xx) + BB) AA_ = (l->MatrixA * (startx + xx) + BB);
+         __typeof__(l->MatrixC * (startx + xx) + DD) CC_ = (l->MatrixC * (startx + xx) + DD);
+         __typeof__(p) p_ = (p);
          __asm__ volatile(
             "						\n"
             "1:						\n"
@@ -489,19 +491,11 @@ void DrawBGMode7Background16NewR0(uint8* Screen)
             "						\n"
             "	subs	%[x], %[x], #1			\n"
             "	bne	1b				\n"
-            :
-            : [x] "r"(Right - Left),
-            [AA] "r"(l->MatrixA * (startx + xx) + BB),
-            [CC] "r"(l->MatrixC * (startx + xx) + DD),
-            [daa] "r"(aa),
-            [dcc] "r"(cc),
-            [VRAM] "r"(Memory.VRAM),
-            [colors] "r"(GFX.ScreenColors),
-            [p] "r"(p),
-            [AndByX] "r"(0x3ff << 1),
-            [AndByY] "r"(0x3ff << 4)
+            : [x] "+r" (x_), [AA] "+r" (AA_), [CC] "+r" (CC_), [p] "+r" (p_)
+            : [daa] "r"(aa), [dcc] "r"(cc), [VRAM] "r"(Memory.VRAM), [colors] "r"(GFX.ScreenColors), [AndByX] "r"(0x3ff << 1), [AndByY] "r"(0x3ff << 4)
             : "r0", "r1", "r3", "cc"
          );
+         }
 
       }
    }

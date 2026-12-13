@@ -10,12 +10,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test ROM matches its source
+      - name: Test ROMs match their source
         run: |
           sudo apt-get update
           sudo apt-get install -y cc65
           python3 -I tests/rom/mkrom.py
-          git diff --exit-code tests/rom/sound_rom.h
+          git diff --exit-code tests/rom/sound_rom.h tests/rom/render_rom.h
 
       - name: Build core
         run: make -j"$(nproc)"
@@ -88,15 +88,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user
 
-      # The runahead test ROM uses colour math, which the ARM_ASM renderer
-      # cannot draw yet; only the savestate test runs here.
+      # The renderer's inline asm must not depend on how the compiler
+      # allocates registers around it: -O0 and -O3 must draw the same.
       - name: ARM_ASM build under qemu
         run: |
-          make -j"$(nproc)" platform=unix \
-            CC="arm-linux-gnueabihf-gcc -marm" ARM_ASM=1
+          INC="-Ilibretro/libretro-common/include -Itests"
+          ARM="platform=unix ARM_ASM=1"
+          make -j"$(nproc)" $ARM CC="arm-linux-gnueabihf-gcc -marm" DEBUG=1
+          mv snes9x2002_libretro.so core_O0.so
+          make clean $ARM
+          make -j"$(nproc)" $ARM CC="arm-linux-gnueabihf-gcc -marm"
+          arm-linux-gnueabihf-gcc -marm -std=gnu99 -O1 $INC \
+            tests/render_test.c -o render_test -ldl
+          qemu-arm -L /usr/arm-linux-gnueabihf \
+            ./render_test ./core_O0.so ./snes9x2002_libretro.so
+          arm-linux-gnueabihf-gcc -marm -std=gnu99 -O1 $INC \
+            tests/runahead_test.c -o runahead_test -ldl
+          qemu-arm -L /usr/arm-linux-gnueabihf \
+            ./runahead_test ./snes9x2002_libretro.so
           for v in "" "-DCOUNT_ALLOCS -rdynamic"; do
-            arm-linux-gnueabihf-gcc -marm -std=gnu89 -O1 $v \
-              -Ilibretro/libretro-common/include \
+            arm-linux-gnueabihf-gcc -marm -std=gnu89 -O1 $v $INC \
               tests/savestate_test.c -o savestate_test -ldl
             qemu-arm -L /usr/arm-linux-gnueabihf \
               ./savestate_test ./snes9x2002_libretro.so

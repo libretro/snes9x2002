@@ -2592,6 +2592,8 @@ static void S9xUpdateScreenTransparency()  // ~30-50ms! (called from FLUSH_REDRA
                      // the main screen that will allow the sub-screen
                      // 'underneath' to show through.
 
+                     {
+                     __typeof__(((uint16*)(GFX.SubScreen + y * GFX_PITCH)) + pClip->Left [c][5]) p_ = (((uint16*)(GFX.SubScreen + y * GFX_PITCH)) + pClip->Left [c][5]);
                      __asm__ volatile(
                         "    mov     r0, %[fixedcolour]		\n"
                         "    subs    %[width], %[width], #8	\n"
@@ -2615,12 +2617,11 @@ static void S9xUpdateScreenTransparency()  // ~30-50ms! (called from FLUSH_REDRA
 
                         "    tst     %[width], #4		\n"
                         "    stmia   %[p]!, {r0, %[fixedcolour]}\n"
-
-                        : [width] "+r"(width)
-                        : [fixedcolour] "r"(fixedColour),
-                        [p] "r"(((uint16*)(GFX.SubScreen + y * GFX_PITCH)) + pClip->Left [c][5])
+                        : [width] "+r"(width), [p] "+r" (p_)
+                        : [fixedcolour] "r"(fixedColour)
                         : "r0", "r1", "r2", "cc"
                      );
+                     }
                      //}
                   }
                }
@@ -2665,6 +2666,10 @@ static void S9xUpdateScreenTransparency()  // ~30-50ms! (called from FLUSH_REDRA
       {
          DBG("Copying from SubScreen to the Main Screen\n");
 
+         {
+         __typeof__((uint16*)(GFX.Screen + starty * GFX_PITCH)) p_ = ((uint16*)(GFX.Screen + starty * GFX_PITCH));
+         __typeof__(GFX.SubZBuffer + starty * GFX_ZPITCH) d_ = (GFX.SubZBuffer + starty * GFX_ZPITCH);
+         __typeof__(endy - starty + 1) lines_ = (endy - starty + 1);
          __asm__ volatile(
             "1:		\n"
             "	mov	r1, #(256 >> 2)		\n"
@@ -2702,15 +2707,11 @@ static void S9xUpdateScreenTransparency()  // ~30-50ms! (called from FLUSH_REDRA
             "	addne	%[d], %[d], #(320 - 256)	\n"
             "	bne	1b			\n"
             "4:		\n"
-
-            :
-            : [p] "r"((uint16*)(GFX.Screen + starty * GFX_PITCH)),
-            [d] "r"(GFX.SubZBuffer + starty * GFX_ZPITCH),
-            [delta] "r"(GFX.Delta << 1),
-            [delta2] "r"((GFX.Delta << 1) + 2),
-            [lines] "r"(endy - starty + 1)
+            : [p] "+r" (p_), [d] "+r" (d_), [lines] "+r" (lines_)
+            : [delta] "r"(GFX.Delta << 1), [delta2] "r"((GFX.Delta << 1) + 2)
             : "r0", "r1", "r3", "cc"
          );
+         }
       }
 
       DBG("Rendering the Main Screen...\n");
@@ -2774,6 +2775,10 @@ static void S9xUpdateScreenTransparency()  // ~30-50ms! (called from FLUSH_REDRA
 
 #define SUBSCREEN_BG(rop, half) \
 \
+{ \
+__typeof__((uint16 *) (GFX.Screen + y * GFX_PITCH) + Left) p_ = ((uint16 *) (GFX.Screen + y * GFX_PITCH) + Left); \
+__typeof__(GFX.ZBuffer + y * GFX_ZPITCH + Left) d_ = (GFX.ZBuffer + y * GFX_ZPITCH + Left); \
+__typeof__(Right - Left) c_ = (Right - Left); \
 __asm__ volatile (\
 "	ldrb	r0, [%[d]] 		\n"\
 "71:		\n"\
@@ -2800,17 +2805,12 @@ _ROP_##rop##half \
 "	subs	%[c], %[c], #1		\n"\
 "	ldrneb	r0, [%[d], #1]!		\n"\
 "	bne	71b			\n"\
-"75:	\n"\
-:\
-:[p] "r" ((uint16 *) (GFX.Screen + y * GFX_PITCH) + Left),\
- [d] "r" (GFX.ZBuffer + y * GFX_ZPITCH + Left),\
- [zdelta] "r" (GFX.DepthDelta),\
- [back] "r" (back),\
- [delta] "r" (GFX.Delta << 1),\
- [fixedcolour] "r" (fixedcolour_c),\
- [c] "r" (Right - Left) \
-: "r0", "r1", "cc"\
-);
+"75:	\n" \
+: [p] "+r" (p_), [d] "+r" (d_), [c] "+r" (c_) \
+: [zdelta] "r" (GFX.DepthDelta), [back] "r" (back), [delta] "r" (GFX.Delta << 1), [fixedcolour] "r" (fixedcolour_c) \
+: "r0", "r1", "cc" \
+); \
+}
                if (GFX.r2131 & 0x80)
                {
                   if (GFX.r2131 & 0x40)
@@ -2841,6 +2841,10 @@ _ROP_##rop##half \
                      // copy the sub-screen to the main screen
                      // or fill it with the back-drop colour if the
                      // sub-screen is clear.
+                     {
+                     __typeof__((uint16*)(GFX.Screen + y * GFX_PITCH) + Left) p_ = ((uint16*)(GFX.Screen + y * GFX_PITCH) + Left);
+                     __typeof__(GFX.ZBuffer + y * GFX_ZPITCH + Left) d_ = (GFX.ZBuffer + y * GFX_ZPITCH + Left);
+                     __typeof__(Right - Left) c_ = (Right - Left);
                      __asm__ volatile(
                         "	ldrb	r0, [%[d]] 		\n"
                         "31:		\n"
@@ -2861,17 +2865,11 @@ _ROP_##rop##half \
                         "	ldrneb	r0, [%[d], #1]!		\n"
                         "	bne	31b			\n"
                         "	\n"
-                        :
-                        :[p] "r"((uint16*)(GFX.Screen + y * GFX_PITCH) + Left),
-                        [d] "r"(GFX.ZBuffer + y * GFX_ZPITCH + Left),
-                        [zdelta] "r"(GFX.DepthDelta),
-                        [back] "r"(back),
-                        [delta] "r"(GFX.Delta << 1),
-                        [fixedcolour] "r"(GFX.FixedColour),
-                        [c] "r"(Right - Left)
+                        : [p] "+r" (p_), [d] "+r" (d_), [c] "+r" (c_)
+                        : [zdelta] "r"(GFX.DepthDelta), [back] "r"(back), [delta] "r"(GFX.Delta << 1), [fixedcolour] "r"(GFX.FixedColour)
                         : "r0", "r1", "cc"
-
                      );
+                     }
 
                   }
                }
@@ -2901,6 +2899,10 @@ _ROP_##rop##half \
                   uint32 Left = pClip->Left [b][5];
                   uint32 Right = pClip->Right [b][5];
                   if (Left >= Right) continue;
+                  {
+                  __typeof__((uint16*)(GFX.Screen + y * GFX_PITCH) + Left) p_ = ((uint16*)(GFX.Screen + y * GFX_PITCH) + Left);
+                  __typeof__(GFX.ZBuffer + y * GFX_ZPITCH + Left) d_ = (GFX.ZBuffer + y * GFX_ZPITCH + Left);
+                  __typeof__(Right - Left) c_ = (Right - Left);
                   __asm__ volatile(
 
                      "	tst	%[c], #1		\n"
@@ -2928,14 +2930,11 @@ _ROP_##rop##half \
                      "	subs	%[c], %[c], #2		\n"
                      "	bhi	21b			\n"
                      "22:	\n"
-                     :
-                     :[p] "r"((uint16*)(GFX.Screen + y * GFX_PITCH) + Left),
-                     [d] "r"(GFX.ZBuffer + y * GFX_ZPITCH + Left),
-                     [back] "r"(back),
-                     [c] "r"(Right - Left)
+                     : [p] "+r" (p_), [d] "+r" (d_), [c] "+r" (c_)
+                     : [back] "r"(back)
                      : "r0", "r1", "cc"
-
                   );
+                  }
                }
             }
          }
@@ -2943,6 +2942,10 @@ _ROP_##rop##half \
          {
             DBG("Copying SubScreen with no clipping...\n");
 
+            {
+            __typeof__(GFX.Screen + starty * GFX_PITCH) p_ = (GFX.Screen + starty * GFX_PITCH);
+            __typeof__(GFX.ZBuffer + starty * GFX_ZPITCH) d_ = (GFX.ZBuffer + starty * GFX_ZPITCH);
+            __typeof__(endy - starty + 1) lines_ = (endy - starty + 1);
             __asm__ volatile(
                "@ -- SubScreen clear			\n"
                "1113:		\n"
@@ -2988,13 +2991,11 @@ _ROP_##rop##half \
                "	add	%[d], %[d], #(320-256)	\n"
                "	bne	1113b			\n"
                "1114:"
-               :
-               :[p] "r"(GFX.Screen + starty * GFX_PITCH),
-               [d] "r"(GFX.ZBuffer + starty * GFX_ZPITCH),
-               [back] "r"(back),
-               [lines] "r"(endy - starty + 1)
+               : [p] "+r" (p_), [d] "+r" (d_), [lines] "+r" (lines_)
+               : [back] "r"(back)
                : "r0", "r1", "cc"
             );
+            }
          }
       }
 
@@ -3037,6 +3038,8 @@ _ROP_##rop##half \
                   int width = IPPU.Clip [0].Right [c][5] - IPPU.Clip [0].Left [c][5];
                   if (width <= 0) continue;
 
+                  {
+                  __typeof__(((uint16*)(GFX.SubScreen + y * GFX_PITCH)) + IPPU.Clip [0].Left [c][5]) p_ = (((uint16*)(GFX.SubScreen + y * GFX_PITCH)) + IPPU.Clip [0].Left [c][5]);
                   __asm__ volatile(
                      "    mov     r0, %[back]		\n"
                      "    subs    %[width], %[width], #8	\n"
@@ -3060,12 +3063,11 @@ _ROP_##rop##half \
 
                      "    tst     %[width], #4		\n"
                      "    stmia   %[p]!, {r0, %[back]}\n"
-
-                     : [width] "+r"(width)
-                     : [back] "r"(back | (back << 16)),
-                     [p] "r"(((uint16*)(GFX.SubScreen + y * GFX_PITCH)) + IPPU.Clip [0].Left [c][5])
+                     : [width] "+r"(width), [p] "+r" (p_)
+                     : [back] "r"(back | (back << 16))
                      : "r0", "r1", "r2", "cc"
                   );
+                  }
                   //}
                }
             }

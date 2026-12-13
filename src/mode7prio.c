@@ -133,6 +133,13 @@ void DrawBGMode7Background16PrioR3(uint8* Screen, int bg)
 
          if (dir == 1)
          {
+            {
+            __typeof__(Right - Left) x_ = (Right - Left);
+            __typeof__(l->MatrixA * (startx + xx) + BB) AA_ = (l->MatrixA * (startx + xx) + BB);
+            __typeof__(l->MatrixC * (startx + xx) + DD) CC_ = (l->MatrixC * (startx + xx) + DD);
+            __typeof__(p) p_ = (p);
+            __typeof__(d) d_ = (d);
+            __typeof__(startx + HOffset) xx3_ = (startx + HOffset);
             __asm__ volatile(
                "1:						\n"
                "	mov	r3, %[AA], lsr #18		\n"
@@ -209,25 +216,21 @@ void DrawBGMode7Background16PrioR3(uint8* Screen, int bg)
                "	subs	%[x], %[x], #1			\n"
                "	bne	1b				\n"
                "3:						\n"
-               :
-               : [x] "r"(Right - Left),
-               [AA] "r"(l->MatrixA * (startx + xx) + BB),
-               [CC] "r"(l->MatrixC * (startx + xx) + DD),
-               [daa] "m"(aa),
-               [dcc] "m"(cc),
-               [VRAM] "r"(Memory.VRAM),
-               [colors] "r"(GFX.ScreenColors),
-               [p] "r"(p),
-               [d] "r"(d),
-               [depth] "r"(depth),
-               //[dir] "r" (dir),
-               [yy3] "r"(yy + CentreY),
-               [xx3] "r"(startx + HOffset)
+               : [x] "+r" (x_), [AA] "+r" (AA_), [CC] "+r" (CC_), [p] "+r" (p_), [d] "+r" (d_), [xx3] "+r" (xx3_)
+               : [daa] "m"(aa), [dcc] "m"(cc), [VRAM] "r"(Memory.VRAM), [colors] "r"(GFX.ScreenColors), [depth] "r"(depth), [yy3] "r"(yy + CentreY)
                : "r0", "r1", "r3", "cc"
             );
+            }
          }
          else
          {
+            {
+            __typeof__(Right - Left) x_ = (Right - Left);
+            __typeof__(l->MatrixA * (startx + xx) + BB) AA_ = (l->MatrixA * (startx + xx) + BB);
+            __typeof__(l->MatrixC * (startx + xx) + DD) CC_ = (l->MatrixC * (startx + xx) + DD);
+            __typeof__(p) p_ = (p);
+            __typeof__(d) d_ = (d);
+            __typeof__(startx + HOffset) xx3_ = (startx + HOffset);
             __asm__ volatile(
                "1:						\n"
                "	mov	r3, %[AA], lsr #18		\n"
@@ -304,22 +307,11 @@ void DrawBGMode7Background16PrioR3(uint8* Screen, int bg)
                "	subs	%[x], %[x], #1			\n"
                "	bne	1b				\n"
                "3:						\n"
-               :
-               : [x] "r"(Right - Left),
-               [AA] "r"(l->MatrixA * (startx + xx) + BB),
-               [CC] "r"(l->MatrixC * (startx + xx) + DD),
-               [daa] "m"(aa),
-               [dcc] "m"(cc),
-               [VRAM] "r"(Memory.VRAM),
-               [colors] "r"(GFX.ScreenColors),
-               [p] "r"(p),
-               [d] "r"(d),
-               [depth] "r"(depth),
-               //[dir] "r" (dir),
-               [yy3] "r"(yy + CentreY),
-               [xx3] "r"(startx + HOffset)
+               : [x] "+r" (x_), [AA] "+r" (AA_), [CC] "+r" (CC_), [p] "+r" (p_), [d] "+r" (d_), [xx3] "+r" (xx3_)
+               : [daa] "m"(aa), [dcc] "m"(cc), [VRAM] "r"(Memory.VRAM), [colors] "r"(GFX.ScreenColors), [depth] "r"(depth), [yy3] "r"(yy + CentreY)
                : "r0", "r1", "r3", "cc"
             );
+            }
          }
       }
    }
@@ -402,6 +394,12 @@ void DrawBGMode7Background16PrioR1R2(uint8* Screen, int bg)
             aa = l->MatrixA;
             cc = l->MatrixC;
          }
+         {
+         __typeof__(Right - Left) x_ = (Right - Left);
+         __typeof__(l->MatrixA * (startx + xx) + BB) AA_ = (l->MatrixA * (startx + xx) + BB);
+         __typeof__(l->MatrixC * (startx + xx) + DD) CC_ = (l->MatrixC * (startx + xx) + DD);
+         __typeof__(p) p_ = (p);
+         __typeof__(d) d_ = (d);
          __asm__ volatile(
             "1:						\n"
             "	mov	r3, %[AA], lsr #18		\n"
@@ -453,21 +451,11 @@ void DrawBGMode7Background16PrioR1R2(uint8* Screen, int bg)
             "	subs	%[x], %[x], #1			\n"
             "	bne	1b				\n"
             "3:						\n"
-            :
-            : [x] "r"(Right - Left),
-            [AA] "r"(l->MatrixA * (startx + xx) + BB),
-            [CC] "r"(l->MatrixC * (startx + xx) + DD),
-            [daa] "r"(aa),
-            [dcc] "r"(cc),
-            [VRAM] "r"(Memory.VRAM),
-            [colors] "r"(GFX.ScreenColors),
-            [p] "r"(p),
-            [d] "r"(d),
-            [depth] "r"(depth),
-            [AndByX] "m"(AndByX),
-            [AndByY] "m"(AndByY)
+            : [x] "+r" (x_), [AA] "+r" (AA_), [CC] "+r" (CC_), [p] "+r" (p_), [d] "+r" (d_)
+            : [daa] "r"(aa), [dcc] "r"(cc), [VRAM] "r"(Memory.VRAM), [colors] "r"(GFX.ScreenColors), [depth] "r"(depth), [AndByX] "m"(AndByX), [AndByY] "m"(AndByY)
             : "r0", "r1", "r3", "cc"
          );
+         }
       }
    }
 }
@@ -549,6 +537,12 @@ void DrawBGMode7Background16PrioR0(uint8* Screen, int bg)
             aa = l->MatrixA;
             cc = l->MatrixC;
          }
+         {
+         __typeof__(Right - Left) x_ = (Right - Left);
+         __typeof__(l->MatrixA * (startx + xx) + BB) AA_ = (l->MatrixA * (startx + xx) + BB);
+         __typeof__(l->MatrixC * (startx + xx) + DD) CC_ = (l->MatrixC * (startx + xx) + DD);
+         __typeof__(p) p_ = (p);
+         __typeof__(d) d_ = (d);
          __asm__ volatile(
             "	b	1f				\n"
             "7:						\n" // AndByX
@@ -594,19 +588,11 @@ void DrawBGMode7Background16PrioR0(uint8* Screen, int bg)
             "	add	%[d], %[d], #1			\n"
             "	subs	%[x], %[x], #1			\n"
             "	bne	1b				\n"
-            :
-            : [x] "r"(Right - Left),
-            [AA] "r"(l->MatrixA * (startx + xx) + BB),
-            [CC] "r"(l->MatrixC * (startx + xx) + DD),
-            [daa] "r"(aa),
-            [dcc] "r"(cc),
-            [VRAM] "r"(Memory.VRAM),
-            [colors] "r"(GFX.ScreenColors),
-            [p] "r"(p),
-            [d] "r"(d),
-            [depth] "r"(depth)
+            : [x] "+r" (x_), [AA] "+r" (AA_), [CC] "+r" (CC_), [p] "+r" (p_), [d] "+r" (d_)
+            : [daa] "r"(aa), [dcc] "r"(cc), [VRAM] "r"(Memory.VRAM), [colors] "r"(GFX.ScreenColors), [depth] "r"(depth)
             : "r0", "r1", "r3", "cc"
          );
+         }
 
       }
    }
