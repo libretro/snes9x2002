@@ -286,7 +286,7 @@ static INLINE void S9xPlaySample(int channel)
    ch->needs_decode = TRUE;
    ch->last_block = FALSE;
    ch->previous [0] = ch->previous[1] = 0;
-   ch->block_pointer = *S9xGetSampleAddress(ch->sample_number);
+   ch->block_pointer = S9xGetSampleAddress(ch->sample_number, 0);
    ch->sample_pointer = 0;
    ch->env_error = 0;
    ch->next_sample = 0;

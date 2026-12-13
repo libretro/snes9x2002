@@ -872,18 +872,16 @@ int FreezeSize(int size, int type)
    }
 }
 
+/* Packed length, so the block is the same on every host whatever the
+ * struct layout. Older states sized by struct offsets are longer; the
+ * loader skips the excess. */
 static int StructLen(FreezeData* fields, int num_fields)
 {
    int len = 0;
    int i;
 
    for (i = 0; i < num_fields; i++)
-   {
-      int end = fields [i].offset + FreezeSize(fields [i].size,
-                                               fields [i].type);
-      if (end > len)
-         len = end;
-   }
+      len += FreezeSize(fields [i].size, fields [i].type);
 
    return len;
 }

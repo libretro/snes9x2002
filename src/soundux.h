@@ -312,10 +312,12 @@ static INLINE void S9xSetFilterCoefficient(int tap, int value)
                          FilterTaps [7] == 0;
 }
 
-static INLINE uint16* S9xGetSampleAddress(int sample_number)
+/* Sample directory entry: little-endian start and loop addresses. */
+static INLINE uint16 S9xGetSampleAddress(int sample_number, int loop)
 {
-   uint32 addr = (((APU.DSP[APU_DIR] << 8) + (sample_number << 2)) & 0xffff);
-   return (uint16*)(IAPU.RAM + addr);
+   uint32 addr = (((APU.DSP[APU_DIR] << 8) + (sample_number << 2) +
+                   (loop << 1)) & 0xffff);
+   return IAPU.RAM [addr] | (IAPU.RAM [(addr + 1) & 0xffff] << 8);
 }
 
 static INLINE void S9xSetSoundFrequency(int channel, int hertz)  // hertz [0~64K<<1]

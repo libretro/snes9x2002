@@ -2327,6 +2327,7 @@ void S9xResetPPU(void)
    memset(&Memory.FillRAM [0x4000], 0, 0x100);
    // For BS Suttehakkun 2...
    memset(&Memory.FillRAM [0x1000], 0, 0x1000);
+   Memory.FillRAM[0x4201] = Memory.FillRAM[0x4213] = 0xFF;
 
    GFX.r212c_s = 0;
    GFX.r212d_s = 0;

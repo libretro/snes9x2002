@@ -133,6 +133,28 @@ jobs:
               ./savestate_test ./snes9x2002_libretro.so
           done
 
+      # States are portable: this build must trace like the host build and
+      # carry on identically from its states, and the other way round.
+      - name: States match the host build
+        run: |
+          INC="-Ilibretro/libretro-common/include -Itests"
+          mv snes9x2002_libretro.so core_target.so
+          find . -name "*.o" -delete
+          make -j"$(nproc)"
+          gcc -std=gnu99 -O1 $INC tests/state_trace.c -o state_trace -ldl
+          arm-linux-gnueabihf-gcc -marm -std=gnu99 -O1 $INC tests/state_trace.c \
+            -o state_trace_target -ldl
+          mkdir -p host_states target_states
+          ./state_trace ./snes9x2002_libretro.so save host_states > host.txt
+          qemu-arm -L /usr/arm-linux-gnueabihf ./state_trace_target ./core_target.so \
+            save target_states > target.txt
+          diff host.txt target.txt
+          qemu-arm -L /usr/arm-linux-gnueabihf ./state_trace_target ./core_target.so \
+            load host_states > target_loaded.txt
+          diff host.txt target_loaded.txt
+          ./state_trace ./snes9x2002_libretro.so load target_states > host_loaded.txt
+          diff host.txt host_loaded.txt
+
   big-endian:
     runs-on: ubuntu-latest
     steps:
@@ -157,3 +179,25 @@ jobs:
           powerpc-linux-gnu-gcc -std=gnu89 -O1 $INC tests/rom_detect_test.c \
             -o rom_detect_test -ldl
           qemu-ppc -L /usr/powerpc-linux-gnu ./rom_detect_test ./snes9x2002_libretro.so
+
+      # States are portable: this build must trace like the host build and
+      # carry on identically from its states, and the other way round.
+      - name: States match the host build
+        run: |
+          INC="-Ilibretro/libretro-common/include -Itests"
+          mv snes9x2002_libretro.so core_target.so
+          find . -name "*.o" -delete
+          make -j"$(nproc)"
+          gcc -std=gnu99 -O1 $INC tests/state_trace.c -o state_trace -ldl
+          powerpc-linux-gnu-gcc -std=gnu99 -O1 $INC tests/state_trace.c \
+            -o state_trace_target -ldl
+          mkdir -p host_states target_states
+          ./state_trace ./snes9x2002_libretro.so save host_states > host.txt
+          qemu-ppc -L /usr/powerpc-linux-gnu ./state_trace_target ./core_target.so \
+            save target_states > target.txt
+          diff host.txt target.txt
+          qemu-ppc -L /usr/powerpc-linux-gnu ./state_trace_target ./core_target.so \
+            load host_states > target_loaded.txt
+          diff host.txt target_loaded.txt
+          ./state_trace ./snes9x2002_libretro.so load target_states > host_loaded.txt
+          diff host.txt host_loaded.txt

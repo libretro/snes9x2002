@@ -219,7 +219,7 @@ void S9xSetSoundSample(int channel, uint16 sample_number)
       ch->needs_decode = TRUE;
       ch->last_block = FALSE;
       ch->previous [0] = ch->previous[1] = 0;
-      ch->block_pointer = *S9xGetSampleAddress(sample_number);
+      ch->block_pointer = S9xGetSampleAddress(sample_number, 0);
       ch->sample_pointer = 0;
       ch->state = keep;
    }
@@ -378,7 +378,7 @@ static void MixStereo(int sample_count)
 
          if (Settings.InterpolatedSound && freq0 < FIXED_POINT && !mod)
             ch->interpolate = ((ch->next_sample - ch->sample) *
-                               (long) freq0) / (long) FIXED_POINT;
+                               (int64) freq0) / (int64) FIXED_POINT;
       }
       VL = (ch->sample * ch-> left_vol_level) / 128;
       VR = (ch->sample * ch->right_vol_level) / 128;
@@ -570,12 +570,9 @@ static void MixStereo(int sample_count)
                      }
                      else
                      {
-                        uint16 *dir;
-
                         S9xAPUSetEndX(J);
                         ch->last_block    = FALSE;
-                        dir               = S9xGetSampleAddress(ch->sample_number);
-                        ch->block_pointer = *(dir + 1);
+                        ch->block_pointer = S9xGetSampleAddress(ch->sample_number, 1);
                      }
                   }
                   DecodeBlock(ch);
@@ -592,9 +589,9 @@ static void MixStereo(int sample_count)
                if (Settings.InterpolatedSound && freq < FIXED_POINT && !mod)
                {
                   ch->interpolate = ((ch->next_sample - ch->sample) *
-                                     (long) freq) / (long) FIXED_POINT;
+                                     (int64) freq) / (int64) FIXED_POINT;
                   ch->sample = (int16_t)(ch->sample + (((ch->next_sample - ch->sample) *
-                                                      (long)(ch->count)) / (long) FIXED_POINT));
+                                                      (int64)(ch->count)) / (int64) FIXED_POINT));
                }
                else
                   ch->interpolate = 0;
@@ -867,11 +864,8 @@ static void MixMono(int sample_count)
                      }
                      else
                      {
-                        uint16 *dir;
-
                         ch->last_block    = FALSE;
-                        dir               = S9xGetSampleAddress(ch->sample_number);
-                        ch->block_pointer = *(dir + 1);
+                        ch->block_pointer = S9xGetSampleAddress(ch->sample_number, 1);
                         S9xAPUSetEndX(J);
                      }
                   }
