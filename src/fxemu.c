@@ -632,6 +632,30 @@ int FxEmulate(uint32 nInstructions)
       return vCount;
 }
 
+void FxSaveState(FxState_s* s)
+{
+   s->vColorReg      = GSU.vColorReg;
+   s->vPlotOptionReg = GSU.vPlotOptionReg;
+   s->vCacheFlags    = GSU.vCacheFlags;
+   s->vLastRamAdr    = GSU.vLastRamAdr;
+   s->vSreg          = (uint8)(GSU.pvSreg - GSU.avReg);
+   s->vDreg          = (uint8)(GSU.pvDreg - GSU.avReg);
+   s->vPipe          = GSU.vPipe;
+   s->bCacheActive   = GSU.bCacheActive;
+}
+
+void FxLoadState(const FxState_s* s)
+{
+   GSU.vColorReg      = s->vColorReg;
+   GSU.vPlotOptionReg = s->vPlotOptionReg;
+   GSU.vCacheFlags    = s->vCacheFlags;
+   GSU.vLastRamAdr    = s->vLastRamAdr;
+   GSU.pvSreg         = &GSU.avReg[s->vSreg & 15];
+   GSU.pvDreg         = &GSU.avReg[s->vDreg & 15];
+   GSU.vPipe          = s->vPipe;
+   GSU.bCacheActive   = s->bCacheActive ? TRUE : FALSE;
+}
+
 /* Errors */
 int FxGetErrorCode()
 {

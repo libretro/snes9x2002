@@ -1,6 +1,6 @@
 /* Savestate trace for snes9x2002, for comparing builds.
  *
- * Runs the sound, render and DSP-1 test ROMs and prints a hash of the
+ * Runs the sound, render, DSP-1 and SuperFX test ROMs and prints a hash of the
  * serialized state after every frame. States are a portable format, so
  * every build (x86 or ARM_ASM renderer, 32- or 64-bit, either byte
  * order) must print the same trace. CI diffs the traces of different
@@ -22,6 +22,8 @@
 #include "rom/sound_rom.h"
 #include "rom/render_rom.h"
 #include "rom/dsp_rom.h"
+#include "rom/gsu_rom.h"
+#include "rom/gsu_sliced_rom.h"
 
 #define LOAD_FRAME 100
 
@@ -37,6 +39,8 @@ static const rom_t roms[] = {
    { "sound",  sound_rom,  sizeof(sound_rom),  240 },
    { "render", render_rom, sizeof(render_rom), 480 },
    { "dsp",    dsp_rom,    sizeof(dsp_rom),    480 },
+   { "gsu",    gsu_rom,    sizeof(gsu_rom),    240 },
+   { "gsu-sliced", gsu_sliced_rom, sizeof(gsu_sliced_rom), 240 },
 };
 
 static bool env_cb(unsigned cmd, void *data)

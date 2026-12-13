@@ -69,6 +69,7 @@
 #include "srtc.h"
 #include "sdd1.h"
 #include "dsp1.h"
+#include "fxemu.h"
 
 
 // notaz: file i/o function pointers for states,
@@ -616,6 +617,22 @@ static FreezeData SnapDSP1 [] =
    {OFFSET(matrixC), 9, uint16_ARRAY_V}
 };
 
+#undef OFFSET
+#define OFFSET(f) Offset(f, FxState_s *)
+
+/* What a SuperFX run leaves for the next one, beyond its registers */
+static FreezeData SnapFX [] =
+{
+   {OFFSET(vColorReg), 4, INT_V},
+   {OFFSET(vPlotOptionReg), 4, INT_V},
+   {OFFSET(vCacheFlags), 4, INT_V},
+   {OFFSET(vLastRamAdr), 4, INT_V},
+   {OFFSET(vSreg), 1, INT_V},
+   {OFFSET(vDreg), 1, INT_V},
+   {OFFSET(vPipe), 1, INT_V},
+   {OFFSET(bCacheActive), 1, INT_V}
+};
+
 /* Runtime state the original blocks leave out. Optional and last in the
  * stream, so older cores ignore it and older states load without it. */
 typedef struct
@@ -883,6 +900,12 @@ static void Freeze()
    FreezeStruct("ECH", Echo, SnapEcho, COUNT(SnapEcho));
    if (Settings.DSP1Master)
       FreezeStruct("DP1", &DSP1, SnapDSP1, COUNT(SnapDSP1));
+   if (Settings.SuperFX)
+   {
+      FxState_s fx;
+      FxSaveState(&fx);
+      FreezeStruct("SFX", &fx, SnapFX, COUNT(SnapFX));
+   }
    S9xSetSoundMute(FALSE);
 }
 
@@ -1036,6 +1059,13 @@ static int Unfreeze(void)
                               COUNT(SnapEcho)) == SUCCESS;
    if (has_extra && Settings.DSP1Master)
       UnfreezeStruct("DP1", &DSP1, SnapDSP1, COUNT(SnapDSP1));
+   if (has_extra && Settings.SuperFX)
+   {
+      FxState_s fx;
+      FxSaveState(&fx);
+      if (UnfreezeStruct("SFX", &fx, SnapFX, COUNT(SnapFX)) == SUCCESS)
+         FxLoadState(&fx);
+   }
    for (i = 0; i < NUM_CHANNELS; i++)
       needs_decode [i] = SoundData.channels [i].needs_decode;
    S9xFixSoundAfterSnapshotLoad();
@@ -1367,6 +1397,8 @@ int32 SnapshotSize(void)
    len += StructSize("ECH", SnapEcho, COUNT(SnapEcho));
    if (Settings.DSP1Master)
       len += StructSize("DP1", SnapDSP1, COUNT(SnapDSP1));
+   if (Settings.SuperFX)
+      len += StructSize("SFX", SnapFX, COUNT(SnapFX));
 
    return len;
 }

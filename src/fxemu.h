@@ -131,6 +131,26 @@ extern void fx_dirtySCBR(void);
 /* Update RamBankReg and RAM Bank pointer */
 extern void fx_updateRamBank(uint8 Byte);
 
+/* GSU state that is not in the register space at $3000 but carries
+ * over from one FxEmulate() call to the next, for savestates: the
+ * colour and last RAM address outlive STOP, the rest matters when the
+ * GSU runs in slices (Winter Gold) and a state lands mid-run. The ROM
+ * buffer is reloaded at the start of every call. */
+typedef struct
+{
+   uint32  vColorReg;
+   uint32  vPlotOptionReg;
+   uint32  vCacheFlags;
+   uint32  vLastRamAdr;
+   uint8   vSreg;         /* index of the source register */
+   uint8   vDreg;         /* index of the destination register */
+   uint8   vPipe;
+   uint8   bCacheActive;
+} FxState_s;
+
+extern void FxSaveState(FxState_s* s);
+extern void FxLoadState(const FxState_s* s);
+
 /* Option flags */
 #define FX_FLAG_ADDRESS_CHECKING 0x01
 #define FX_FLAG_ROM_BUFFER    0x02

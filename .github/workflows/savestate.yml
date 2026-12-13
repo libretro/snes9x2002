@@ -16,7 +16,8 @@ jobs:
           sudo apt-get install -y cc65
           python3 -I tests/rom/mkrom.py
           git diff --exit-code tests/rom/sound_rom.h tests/rom/render_rom.h \
-            tests/rom/dsp_rom.h
+            tests/rom/dsp_rom.h tests/rom/gsu_rom.h \
+            tests/rom/gsu_sliced_rom.h
 
       - name: Build core
         run: make -j"$(nproc)"
