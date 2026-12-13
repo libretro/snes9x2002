@@ -1,5 +1,5 @@
 asm_S9xSetPCBase:
-	.file 1 "os9x_asm_cpu.cpp"
+	.file 1 "os9x_asm_cpu.c"
 	.loc 1 16 0
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0

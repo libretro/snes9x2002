@@ -94,7 +94,6 @@
 #include "memmap.h"
 #include "dsp1emu.c"
 #include "dsp2emu.c"
-//#include "dsp3emu.cpp"
 
 SDSP2 DSP2;
 
@@ -164,8 +163,6 @@ void S9xSetDSP(uint8 byte, uint16 address)
 };
 
 SDSP4 DSP4;
-
-//#include "dsp4emu.cpp"
 
 bool DSP4_init=FALSE;
 
