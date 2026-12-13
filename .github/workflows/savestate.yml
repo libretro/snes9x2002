@@ -46,6 +46,13 @@ jobs:
             tests/runahead_test.c -o runahead_test -ldl
           ./runahead_test ./snes9x2002_libretro.so
 
+      - name: DSP-1 results
+        run: |
+          gcc -std=c89 -Wall -Wextra -Werror -O1 \
+            -Ilibretro/libretro-common/include tests/dsp1_test.c \
+            -o dsp1_test -ldl
+          ./dsp1_test ./snes9x2002_libretro.so
+
   sanitizers:
     runs-on: ubuntu-latest
     steps:
@@ -67,6 +74,8 @@ jobs:
             -o rom_detect_test -ldl
           gcc $SAN -std=gnu99 -O1 $INC tests/render_test.c \
             -o render_test -ldl
+          gcc $SAN -std=c89 -O1 $INC tests/dsp1_test.c -o dsp1_test -ldl
+          ./dsp1_test ./snes9x2002_libretro.so
           ./savestate_test ./snes9x2002_libretro.so
           ./runahead_test ./snes9x2002_libretro.so
           ./rom_detect_test ./snes9x2002_libretro.so
@@ -127,6 +136,10 @@ jobs:
             tests/rom_detect_test.c -o rom_detect_test -ldl
           qemu-arm -L /usr/arm-linux-gnueabihf \
             ./rom_detect_test ./snes9x2002_libretro.so
+          arm-linux-gnueabihf-gcc -marm -std=c89 -O1 $INC \
+            tests/dsp1_test.c -o dsp1_test -ldl
+          qemu-arm -L /usr/arm-linux-gnueabihf \
+            ./dsp1_test ./snes9x2002_libretro.so
           for v in "" "-DCOUNT_ALLOCS -rdynamic"; do
             arm-linux-gnueabihf-gcc -marm -std=gnu89 -O1 $v $INC \
               tests/savestate_test.c -o savestate_test -ldl
@@ -180,6 +193,9 @@ jobs:
           powerpc-linux-gnu-gcc -std=gnu89 -O1 $INC tests/rom_detect_test.c \
             -o rom_detect_test -ldl
           qemu-ppc -L /usr/powerpc-linux-gnu ./rom_detect_test ./snes9x2002_libretro.so
+          powerpc-linux-gnu-gcc -std=c89 -O1 $INC tests/dsp1_test.c \
+            -o dsp1_test -ldl
+          qemu-ppc -L /usr/powerpc-linux-gnu ./dsp1_test ./snes9x2002_libretro.so
 
       # States are portable: this build must trace like the host build and
       # carry on identically from its states, and the other way round.
