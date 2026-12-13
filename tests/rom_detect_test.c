@@ -6,6 +6,10 @@
  * Loading it first also runs the probes over its short image under the
  * sanitizers.
  *
+ * A ROM whose header says interleaved but which turns out not to be takes
+ * LoadROM's retry path; it must keep its real size, and the retry must not
+ * stop a later, genuinely interleaved ROM from being converted.
+ *
  * usage: rom_detect_test <path to snes9x2002_libretro.so> */
 
 #include <stdio.h>
@@ -123,6 +127,85 @@ static void build_small(unsigned char *rom)
    rom[0x7FFD] = 0x80;
 }
 
+/* 64 KiB whose halves are the same LoROM image with an interleaved map
+ * byte ($21): converting it swaps two identical halves, so the scores
+ * still say LoROM and LoadROM retries without converting. The program
+ * stores the byte at $02:8000, which mirrors $00:8000 ($78) in a 64 KiB
+ * LoROM, to WRAM $0000. */
+static void build_liar(unsigned char *rom)
+{
+   static const unsigned char code[] =
+   {
+      0x78, 0x18, 0xFB,             /* sei; clc; xce   */
+      0xE2, 0x20,                   /* sep #$20        */
+      0xAF, 0x00, 0x80, 0x02,       /* lda $028000     */
+      0x8F, 0x00, 0x00, 0x7E,       /* sta $7E0000     */
+      0x80, 0xFE                    /* bra *           */
+   };
+   unsigned sum = 0;
+   int i;
+
+   memset(rom, 0xEA, 0x8000);
+   memcpy(rom, code, sizeof(code));
+   header(rom + 0x7FC0, "LIAR LOROM", 0x21);
+   rom[0x7FFC] = 0x00;
+   rom[0x7FFD] = 0x80;
+   rom[0x7FDC] = 0xFF; rom[0x7FDD] = 0xFF; rom[0x7FDE] = 0; rom[0x7FDF] = 0;
+   for (i = 0; i < 0x8000; i++)
+      sum += rom[i];
+   sum = (sum * 2) & 0xFFFF;
+   rom[0x7FDC] = (~sum) & 0xFF;
+   rom[0x7FDD] = ((~sum) >> 8) & 0xFF;
+   rom[0x7FDE] = sum & 0xFF;
+   rom[0x7FDF] = sum >> 8;
+   memcpy(rom + 0x8000, rom, 0x8000);
+}
+
+/* A 64 KiB HiROM stored interleaved (its halves swapped). Its first half
+ * is filled with $11; the program stores the byte at $C0:0000, which is
+ * $11 only once the image is converted, to WRAM $0001. */
+static void build_interleaved(unsigned char *file)
+{
+   static const unsigned char code[] =
+   {
+      0x78, 0x18, 0xFB,             /* sei; clc; xce   */
+      0xE2, 0x20,                   /* sep #$20        */
+      0xAF, 0x00, 0x00, 0xC0,       /* lda $C00000     */
+      0x8F, 0x01, 0x00, 0x7E,       /* sta $7E0001     */
+      0x80, 0xFE                    /* bra *           */
+   };
+   static unsigned char rom[0x10000];
+
+   memset(rom, 0x11, 0x8000);
+   memset(rom + 0x8000, 0xEA, 0x8000);
+   memcpy(rom + 0x8000, code, sizeof(code));
+   header(rom + 0xFFC0, "INTERLEAVED HIROM", 0x21);
+   rom[0xFFFC] = 0x00;
+   rom[0xFFFD] = 0x80;
+   fix_checksum(rom, 0x10000, 0xFFDC);
+   memcpy(file, rom + 0x8000, 0x8000);
+   memcpy(file + 0x8000, rom, 0x8000);
+}
+
+static int run_rom(const unsigned char *rom, size_t size, unsigned at)
+{
+   struct retro_game_info info;
+   unsigned char *ram;
+   int i;
+
+   memset(&info, 0, sizeof(info));
+   info.path = "test.sfc";
+   info.data = rom;
+   info.size = size;
+   if (!SYM(bool (*)(const struct retro_game_info *), "retro_load_game")(&info))
+      return -1;
+   for (i = 0; i < 4; i++)
+      SYM(void (*)(void), "retro_run")();
+   ram = SYM(void *(*)(unsigned), "retro_get_memory_data")
+         (RETRO_MEMORY_SYSTEM_RAM);
+   return ram[at];
+}
+
 static int run_small(const unsigned char *rom, size_t size)
 {
    struct retro_game_info info;
@@ -145,6 +228,7 @@ static int run_small(const unsigned char *rom, size_t size)
 int main(int argc, char **argv)
 {
    static unsigned char decoy[0x10000], small[0x8000];
+   static unsigned char liar[0x10000], interleaved[0x10000];
    struct retro_game_info info;
    int marker;
    char what[96];
@@ -193,6 +277,22 @@ int main(int argc, char **argv)
    check(marker == 0x5A, what);
 
    SYM(void (*)(void), "retro_unload_game")();
+
+   build_liar(liar);
+   build_interleaved(interleaved);
+
+   marker = run_rom(liar, sizeof(liar), 0);
+   sprintf(what, "ROM taking the retry path keeps its size ($02:8000 = "
+         "%02X)", marker & 0xFF);
+   check(marker == 0x78, what);
+   SYM(void (*)(void), "retro_unload_game")();
+
+   marker = run_rom(interleaved, sizeof(interleaved), 1);
+   sprintf(what, "interleaved HiROM is converted after a retry ($C0:0000 = "
+         "%02X)", marker & 0xFF);
+   check(marker == 0x11, what);
+   SYM(void (*)(void), "retro_unload_game")();
+
    SYM(void (*)(void), "retro_deinit")();
    dlclose(core);
 

@@ -325,6 +325,9 @@ bool8_32 LoadROM (void)
    STREAM ROMFile;
    bool8_32 Interleaved = FALSE; 
    bool8_32 Tales = FALSE;
+   /* The retry below overrides these for this load only. */
+   bool8_32 force_interleaved     = Settings.ForceInterleaved;
+   bool8_32 force_not_interleaved = Settings.ForceNotInterleaved;
    int i;
 
    memset (&SNESGameFixes, 0, sizeof(SNESGameFixes));
@@ -343,7 +346,8 @@ again:
          return (FALSE);
 
       Memory.HeaderCount = 0;
-      ptr      = Memory.ROM;
+      ptr           = Memory.ROM;
+      TotalFileSize = 0;
 
       FileSize = READ_STREAM (ptr, MAX_ROM_SIZE + 0x200 - (ptr - Memory.ROM), ROMFile);
       CLOSE_STREAM (ROMFile);
@@ -391,7 +395,7 @@ again:
       memmove (Memory.ROM, &Memory.ROM[0x500000], 0x100000);
    }
 
-   Interleaved = Settings.ForceInterleaved || Settings.ForceInterleaved2;
+   Interleaved = force_interleaved || Settings.ForceInterleaved2;
    if (Settings.ForceLoROM || (!Settings.ForceHiROM && lo_score >= hi_score))
    {
       Memory.LoROM = TRUE;
@@ -442,8 +446,8 @@ again:
 
    // More 
    if (!Settings.ForceHiROM && !Settings.ForceLoROM &&
-         !Settings.ForceInterleaved && !Settings.ForceInterleaved2 &&
-         !Settings.ForceNotInterleaved && !Settings.ForcePAL &&
+         !force_interleaved && !Settings.ForceInterleaved2 &&
+         !force_not_interleaved && !Settings.ForcePAL &&
          !Settings.ForceSuperFX && !Settings.ForceDSP1 &&
          !Settings.ForceSA1 && !Settings.ForceC4 &&
          !Settings.ForceSDD1)
@@ -479,7 +483,7 @@ again:
             }
    }
 
-   if (!Settings.ForceNotInterleaved && Interleaved)
+   if (!force_not_interleaved && Interleaved)
    {
       uint8 *tmp;
       int nblocks;
@@ -568,8 +572,8 @@ again:
          {
             S9xMessage (S9X_INFO, S9X_ROM_CONFUSING_FORMAT_INFO,
                   "ROM lied about its type! Trying again.");
-            Settings.ForceNotInterleaved = TRUE;
-            Settings.ForceInterleaved = FALSE;
+            force_not_interleaved = TRUE;
+            force_interleaved     = FALSE;
             retry_count++;
             goto again;
          }
