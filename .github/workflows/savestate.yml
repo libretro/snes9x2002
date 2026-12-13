@@ -10,6 +10,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test ROM matches its source
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cc65
+          python3 -I tests/rom/mkrom.py
+          git diff --exit-code tests/rom/sound_rom.h
+
       - name: Build core
         run: make -j"$(nproc)"
 
@@ -26,6 +33,12 @@ jobs:
             tests/savestate_test.c -o savestate_test_allocs -ldl
           ./savestate_test_allocs ./snes9x2002_libretro.so
 
+      - name: Runahead matches a straight run
+        run: |
+          gcc -std=gnu99 -O1 -Ilibretro/libretro-common/include -Itests \
+            tests/runahead_test.c -o runahead_test -ldl
+          ./runahead_test ./snes9x2002_libretro.so
+
   sanitizers:
     runs-on: ubuntu-24.04
     steps:
@@ -34,13 +47,17 @@ jobs:
       - name: ASan + UBSan + LSan
         env:
           ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
-          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1
         run: |
-          SAN="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+          SAN="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g"
+          INC="-Ilibretro/libretro-common/include -Itests"
           make -j"$(nproc)" CC="gcc $SAN"
-          gcc $SAN -std=gnu89 -O1 -Ilibretro/libretro-common/include \
-            tests/savestate_test.c -o savestate_test -ldl
+          gcc $SAN -std=gnu89 -O1 $INC tests/savestate_test.c \
+            -o savestate_test -ldl
+          gcc $SAN -std=gnu99 -O1 $INC tests/runahead_test.c \
+            -o runahead_test -ldl
           ./savestate_test ./snes9x2002_libretro.so
+          ./runahead_test ./snes9x2002_libretro.so
 
       - name: Install clang sanitizer runtimes
         run: |
@@ -53,11 +70,13 @@ jobs:
         run: |
           make clean
           MS="clang-18 -fsanitize=memory -fno-omit-frame-pointer -g -O1"
+          INC="-Ilibretro/libretro-common/include -Itests"
           make -j"$(nproc)" CC="$MS" \
             SHARED="-shared -Wl,--version-script=libretro/link.T"
-          $MS -std=gnu89 -Ilibretro/libretro-common/include \
-            tests/savestate_test.c -o savestate_test -ldl
+          $MS -std=gnu89 $INC tests/savestate_test.c -o savestate_test -ldl
+          $MS -std=gnu99 $INC tests/runahead_test.c -o runahead_test -ldl
           ./savestate_test ./snes9x2002_libretro.so
+          ./runahead_test ./snes9x2002_libretro.so
 
   arm:
     runs-on: ubuntu-24.04
@@ -69,6 +88,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user
 
+      # The runahead test ROM uses colour math, which the ARM_ASM renderer
+      # cannot draw yet; only the savestate test runs here.
       - name: ARM_ASM build under qemu
         run: |
           make -j"$(nproc)" platform=unix \
@@ -80,3 +101,25 @@ jobs:
             qemu-arm -L /usr/arm-linux-gnueabihf \
               ./savestate_test ./snes9x2002_libretro.so
           done
+
+  big-endian:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross toolchain and qemu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-powerpc-linux-gnu qemu-user
+
+      - name: MSB_FIRST build under qemu
+        run: |
+          make -j"$(nproc)" platform=unix \
+            CC="powerpc-linux-gnu-gcc -DMSB_FIRST -DBLARGG_BIG_ENDIAN=1 -D__ppc__"
+          INC="-Ilibretro/libretro-common/include -Itests"
+          powerpc-linux-gnu-gcc -std=gnu89 -O1 $INC tests/savestate_test.c \
+            -o savestate_test -ldl
+          powerpc-linux-gnu-gcc -std=gnu99 -O1 $INC tests/runahead_test.c \
+            -o runahead_test -ldl
+          qemu-ppc -L /usr/powerpc-linux-gnu ./savestate_test ./snes9x2002_libretro.so
+          qemu-ppc -L /usr/powerpc-linux-gnu ./runahead_test ./snes9x2002_libretro.so

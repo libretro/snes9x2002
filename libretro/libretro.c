@@ -179,6 +179,14 @@ static void *s_lend(int l)
    return p;
 }
 
+/* As s_lend, without advancing. */
+static void *s_peek(int l)
+{
+   if (l < 0 || (size_t)l > s_size - s_pos)
+      return NULL;
+   return s_buf + s_pos;
+}
+
 static void s_close(void)
 {
    s_buf  = NULL;
@@ -190,6 +198,7 @@ int  (*statef_open)(const char *fname, const char *mode) = s_open;
 int  (*statef_read)(void *p, int l) = s_read;
 int  (*statef_write)(void *p, int l) = s_write;
 void*(*statef_lend)(int l) = s_lend;
+void*(*statef_peek)(int l) = s_peek;
 void (*statef_close)(void) = s_close;
 
 void *retro_get_memory_data(unsigned type)
@@ -373,6 +382,19 @@ static void audio_out_buffer_deinit(void)
    audio_out_buffer          = NULL;
    audio_samples_per_frame   = 0.0f;
    audio_samples_accumulator = 0.0f;
+}
+
+/* The samples-per-frame accumulator paces the mixer, so states carry it. */
+uint32 S9xGetAudioPhase(void)
+{
+   uint32 v;
+   memcpy(&v, &audio_samples_accumulator, sizeof(v));
+   return v;
+}
+
+void S9xSetAudioPhase(uint32 v)
+{
+   memcpy(&audio_samples_accumulator, &v, sizeof(v));
 }
 
 static void audio_upload_samples(void)

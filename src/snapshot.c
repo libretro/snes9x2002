@@ -76,6 +76,7 @@ extern int (*statef_open)(const char* fname, const char* mode);
 extern int (*statef_read)(void* p, int l);
 extern int (*statef_write)(void* p, int l);
 extern void* (*statef_lend)(int l);
+extern void* (*statef_peek)(int l);
 extern void (*statef_close)();
 
 /* Cleared when a save runs out of buffer. */
@@ -329,6 +330,13 @@ static FreezeData SnapAPURegisters [] =
 #undef OFFSET1
 #define OFFSET(f) Offset(f,SSoundData *)
 
+/* loop is a bool32 saved as one byte: the byte that holds its value. */
+#ifdef MSB_FIRST
+#define LOOP_VALUE_BYTE (sizeof(bool32) - 1)
+#else
+#define LOOP_VALUE_BYTE 0
+#endif
+
 static FreezeData SnapSoundData [] =
 {
    {OFFSET(master_volume_left), 2, INT_V},
@@ -350,7 +358,7 @@ static FreezeData SnapSoundData [] =
     {OFFSET (channels [N].volume_right), 2, INT_V}, \
     {OFFSET (channels [N].hertz), 4, INT_V}, \
     {OFFSET (channels [N].count), 4, INT_V}, \
-    {OFFSET (channels [N].loop), 1, INT_V}, \
+    {OFFSET (channels [N].loop) + LOOP_VALUE_BYTE, 1, INT_V}, \
     {OFFSET (channels [N].envx), 4, INT_V}, \
     {OFFSET (channels [N].left_vol_level), 2, INT_V}, \
     {OFFSET (channels [N].right_vol_level), 2, INT_V}, \
@@ -411,6 +419,136 @@ static FreezeData SnapSA1 [] =
    {OFFSET(overflow), 1, INT_V}
 };
 #endif
+
+/* Runtime state the original blocks leave out. Optional and last in the
+ * stream, so older cores ignore it and older states load without it. */
+typedef struct
+{
+   int32  apu_cycles;
+   int32  cpu_nmi_cycle_count;
+   int32  cpu_irq_cycle_count;
+   uint32 cpu_wait_counter;
+   int32  cpu_wait_offset;     /* from PCBase, -1 for none */
+   uint32 audio_phase;
+   uint32 noise_gen;
+   uint32 filter_z;
+   int32  filter_loop [16];
+   int32  lowpass_prev [2];
+   int32  envxx [NUM_CHANNELS];
+   int32  interpolate [NUM_CHANNELS];
+   int32  previous [NUM_CHANNELS * 2];
+   uint16 next_sample [NUM_CHANNELS];
+   uint8  env_ind [NUM_CHANNELS * 3];
+} SExtraState;
+
+#undef OFFSET
+#define OFFSET(f) Offset(f, SExtraState *)
+
+static FreezeData SnapExtra [] =
+{
+   {OFFSET(apu_cycles), 4, INT_V},
+   {OFFSET(cpu_nmi_cycle_count), 4, INT_V},
+   {OFFSET(cpu_irq_cycle_count), 4, INT_V},
+   {OFFSET(cpu_wait_counter), 4, INT_V},
+   {OFFSET(cpu_wait_offset), 4, INT_V},
+   {OFFSET(audio_phase), 4, INT_V},
+   {OFFSET(noise_gen), 4, INT_V},
+   {OFFSET(filter_z), 4, INT_V},
+   {OFFSET(filter_loop), 16, uint32_ARRAY_V},
+   {OFFSET(lowpass_prev), 2, uint32_ARRAY_V},
+   {OFFSET(envxx), NUM_CHANNELS, uint32_ARRAY_V},
+   {OFFSET(interpolate), NUM_CHANNELS, uint32_ARRAY_V},
+   {OFFSET(previous), NUM_CHANNELS * 2, uint32_ARRAY_V},
+   {OFFSET(next_sample), NUM_CHANNELS, uint16_ARRAY_V},
+   {OFFSET(env_ind), NUM_CHANNELS * 3, uint8_ARRAY_V}
+};
+
+/* The echo ring, packed straight from and into Echo []. */
+static FreezeData SnapEcho [] =
+{
+   {0, sizeof(Echo) / sizeof(Echo [0]), uint32_ARRAY_V}
+};
+
+static SExtraState extra;
+
+extern unsigned long Z;
+extern uint8* HDMAMemPointers [8];
+extern uint8* HDMABasePointers [8];
+extern int Loop [16];
+extern int MixOutputPrev [2];
+uint32 S9xGetAudioPhase(void);
+void S9xSetAudioPhase(uint32 v);
+
+static void ExtraCapture(void)
+{
+   int i;
+
+   extra.apu_cycles          = CPU.APU_Cycles;
+   extra.cpu_nmi_cycle_count = CPU.NMICycleCount;
+   extra.cpu_irq_cycle_count = CPU.IRQCycleCount;
+   extra.cpu_wait_counter    = CPU.WaitCounter;
+   extra.cpu_wait_offset     = CPU.WaitAddress ?
+         (int32)(CPU.WaitAddress - CPU.PCBase) : -1;
+   extra.audio_phase         = S9xGetAudioPhase();
+   extra.noise_gen           = so.noise_gen;
+   extra.filter_z            = Z;
+   memcpy(extra.filter_loop, Loop, sizeof(extra.filter_loop));
+   memcpy(extra.lowpass_prev, MixOutputPrev, sizeof(extra.lowpass_prev));
+   for (i = 0; i < NUM_CHANNELS; i++)
+   {
+      Channel* ch = &SoundData.channels [i];
+      extra.envxx [i]            = ch->envxx;
+      extra.interpolate [i]      = ch->interpolate;
+      extra.previous [i * 2]     = ch->previous [0];
+      extra.previous [i * 2 + 1] = ch->previous [1];
+      extra.next_sample [i]      = (uint16) ch->next_sample;
+      extra.env_ind [i * 3]      = ch->env_ind_attack;
+      extra.env_ind [i * 3 + 1]  = ch->env_ind_decay;
+      extra.env_ind [i * 3 + 2]  = ch->env_ind_sustain;
+   }
+}
+
+/* States are taken at the start of vblank with HDMA idle, but a state
+ * taken before the first frame can have HDMA enabled mid-frame; host
+ * pointers into HDMA tables are re-derived from the DMA registers. */
+static void ResetHDMAPointers(void)
+{
+   int i;
+   for (i = 0; i < 8; i++)
+      HDMAMemPointers [i] = HDMABasePointers [i] = NULL;
+}
+
+/* Runs after the regular fix-ups, which can only approximate this. */
+static void ExtraApply(const bool8* needs_decode)
+{
+   int i;
+
+   CPU.APU_Cycles     = extra.apu_cycles;
+   CPU.NMICycleCount  = extra.cpu_nmi_cycle_count;
+   CPU.IRQCycleCount  = extra.cpu_irq_cycle_count;
+   CPU.WaitCounter    = extra.cpu_wait_counter;
+   CPU.WaitAddress    = (extra.cpu_wait_offset >= 0 && CPU.PCBase) ?
+         CPU.PCBase + extra.cpu_wait_offset : NULL;
+   S9xSetAudioPhase(extra.audio_phase);
+   so.noise_gen       = extra.noise_gen;
+   Z                  = extra.filter_z;
+   memcpy(Loop, extra.filter_loop, sizeof(extra.filter_loop));
+   memcpy(MixOutputPrev, extra.lowpass_prev, sizeof(extra.lowpass_prev));
+   for (i = 0; i < NUM_CHANNELS; i++)
+   {
+      Channel* ch = &SoundData.channels [i];
+      ch->envxx        = extra.envxx [i];
+      ch->interpolate  = extra.interpolate [i];
+      ch->previous [0] = extra.previous [i * 2];
+      ch->previous [1] = extra.previous [i * 2 + 1];
+      ch->next_sample  = (int16) extra.next_sample [i];
+      ch->needs_decode = needs_decode [i];
+      ch->block        = ch->decoded;
+      ch->env_ind_attack  = extra.env_ind [i * 3] & 0xf;
+      ch->env_ind_decay   = extra.env_ind [i * 3 + 1] & 0x7;
+      ch->env_ind_sustain = extra.env_ind [i * 3 + 2] & 0x1f;
+   }
+}
 
 static void Freeze(void);
 static int Unfreeze(void);
@@ -537,6 +675,9 @@ static void Freeze()
                    COUNT(SnapSA1Registers));
    }
 #endif
+   ExtraCapture();
+   FreezeStruct("EXT", &extra, SnapExtra, COUNT(SnapExtra));
+   FreezeStruct("ECH", Echo, SnapEcho, COUNT(SnapEcho));
    S9xSetSoundMute(FALSE);
 }
 
@@ -550,6 +691,8 @@ static int Unfreeze(void)
    int result;
    int version;
    unsigned int i;
+   bool8 has_extra;
+   bool8 needs_decode [NUM_CHANNELS];
 
    unsigned int len = strlen(SNAPSHOT_MAGIC) + 1 + 4 + 1;
    if (statef_read(buffer, len) != (int)len)
@@ -643,12 +786,15 @@ static int Unfreeze(void)
                                    COUNT(SnapSoundData))) != SUCCESS)
          return (result);
 
-      // notaz: just to be sure
+      /* Rate table indices aren't in SOU; take them from the ADSR
+       * registers (EXT, when present, has the exact values). */
       for (u = 0; u < 8; u++)
       {
-         SoundData.channels[u].env_ind_attack &= 0xf;
-         SoundData.channels[u].env_ind_decay  &= 0x7;
-         SoundData.channels[u].env_ind_sustain &= 0x1f;
+         uint8 adsr1 = APU.DSP [(u << 4) + APU_ADSR1];
+         uint8 adsr2 = APU.DSP [(u << 4) + APU_ADSR2];
+         SoundData.channels[u].env_ind_attack  = adsr1 & 0xf;
+         SoundData.channels[u].env_ind_decay   = (adsr1 >> 4) & 0x7;
+         SoundData.channels[u].env_ind_sustain = adsr2 & 0x1f;
       }
 
       S9xSetSoundMute(FALSE);
@@ -678,6 +824,12 @@ static int Unfreeze(void)
       SA1.Flags |= sa1_old_flags & (TRACE_FLAG);
    }
 #endif
+   has_extra = UnfreezeStruct("EXT", &extra, SnapExtra,
+                              COUNT(SnapExtra)) == SUCCESS &&
+               UnfreezeStruct("ECH", Echo, SnapEcho,
+                              COUNT(SnapEcho)) == SUCCESS;
+   for (i = 0; i < NUM_CHANNELS; i++)
+      needs_decode [i] = SoundData.channels [i].needs_decode;
    S9xFixSoundAfterSnapshotLoad();
    ICPU.ShiftedPB = Registers.PB << 16;
    ICPU.ShiftedDB = Registers.DB << 16;
@@ -687,7 +839,11 @@ static int Unfreeze(void)
    S9xUnpackStatus();  // not needed
    S9xFixCycles();  // also not needed?
 #endif
-   S9xReschedule();
+   /* WhichEvent/NextEvent come from the state; rescheduling here
+    * would skip the pending event. */
+   ResetHDMAPointers();
+   if (has_extra)
+      ExtraApply(needs_decode);
 
    S9xSRTCPostLoadState();
    if (Settings.SDD1)  S9xSDD1PostLoadState();
@@ -832,15 +988,18 @@ void FreezeBlock(char* name, uint8* block, int size)
       memcpy(p, block, size);
 }
 
-/* Validates a block header and returns the stored block length. */
+/* Validates a block header and returns the stored block length. A
+ * header for another block is left in the stream, so optional blocks
+ * can be probed for. */
 static int UnfreezeHeader(char* name, int* len)
 {
-   const char* header = (const char*) statef_lend(11);
+   const char* header = (const char*) statef_peek(11);
 
    if (!header || strncmp(header, name, 3) != 0 || header [3] != ':' ||
          header [10] != ':' || (*len = atoi(&header [4])) <= 0)
       return (WRONG_FORMAT);
 
+   statef_lend(11);
    return (SUCCESS);
 }
 
@@ -998,6 +1157,8 @@ int32 SnapshotSize(void)
       len += StructSize("SAR", SnapSA1Registers, COUNT(SnapSA1Registers));
    }
 #endif
+   len += StructSize("EXT", SnapExtra, COUNT(SnapExtra));
+   len += StructSize("ECH", SnapEcho, COUNT(SnapEcho));
 
    return len;
 }

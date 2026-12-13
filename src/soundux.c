@@ -99,14 +99,9 @@ void DecodeBlockAsm(int8*, int16*, int32*, int32*);
 #define LAST_SAMPLE 0xffffff
 #define JUST_PLAYED_LAST_SAMPLE(c) ((c)->sample_pointer >= LAST_SAMPLE)
 
-/* Used by S9xMixSamplesLowPassO() to store the
- * last output samples for the next iteration
- * of the low pass filter. This should go in
- * the SSoundData struct, but doing so would
- * break compatibility with existing save
- * states (with little in the way of tangible
- * benefits) */
-static int MixOutputPrev[2];
+/* Last output samples of S9xMixSamplesLowPassO(),
+ * saved in the EXT savestate block. */
+int MixOutputPrev[2];
 
 static INLINE void S9xAPUSetEndOfSample(int i, Channel* ch)
 {
@@ -276,11 +271,10 @@ static void DecodeBlock(Channel* ch)
          for (i = 8; i != 0; i--)
          {
             sample1 = *compressed++;
-            sample2 = sample1 << 4;
-            sample2 >>= 4;
+            sample2 = ((sample1 & 0x0f) ^ 0x08) - 0x08;
             sample1 >>= 4;
-            *raw++ = ((int32) sample1 << shift);
-            *raw++ = ((int32) sample2 << shift);
+            *raw++ = ((int32) sample1 * (1 << shift));
+            *raw++ = ((int32) sample2 * (1 << shift));
          }
          prev1 = *(raw - 2);
          prev0 = *(raw - 1);
@@ -289,33 +283,31 @@ static void DecodeBlock(Channel* ch)
          for (i = 8; i != 0; i--)
          {
             sample1 = *compressed++;
-            sample2 = sample1 << 4;
-            sample2 >>= 4;
+            sample2 = ((sample1 & 0x0f) ^ 0x08) - 0x08;
             sample1 >>= 4;
             prev0 = (int16) prev0;
-            *raw++ = prev1 = ((int32) sample1 << shift) + prev0 - (prev0 >> 4);
+            *raw++ = prev1 = ((int32) sample1 * (1 << shift)) + prev0 - (prev0 >> 4);
             prev1 = (int16) prev1;
-            *raw++ = prev0 = ((int32) sample2 << shift) + prev1 - (prev1 >> 4);
+            *raw++ = prev0 = ((int32) sample2 * (1 << shift)) + prev1 - (prev1 >> 4);
          }
          break;
       case 2:
          for (i = 8; i != 0; i--)
          {
             sample1 = *compressed++;
-            sample2 = sample1 << 4;
-            sample2 >>= 4;
+            sample2 = ((sample1 & 0x0f) ^ 0x08) - 0x08;
             sample1 >>= 4;
 
-            out = (sample1 << shift) - prev1 + (prev1 >> 4);
+            out = (sample1 * (1 << shift)) - prev1 + (prev1 >> 4);
             prev1 = (int16) prev0;
             prev0 &= ~3;
-            *raw++ = prev0 = out + (prev0 << 1) - (prev0 >> 5) -
+            *raw++ = prev0 = out + (prev0 * 2) - (prev0 >> 5) -
                (prev0 >> 4);
 
-            out = (sample2 << shift) - prev1 + (prev1 >> 4);
+            out = (sample2 * (1 << shift)) - prev1 + (prev1 >> 4);
             prev1 = (int16) prev0;
             prev0 &= ~3;
-            *raw++ = prev0 = out + (prev0 << 1) - (prev0 >> 5) -
+            *raw++ = prev0 = out + (prev0 * 2) - (prev0 >> 5) -
                (prev0 >> 4);
          }
          break;
@@ -323,22 +315,21 @@ static void DecodeBlock(Channel* ch)
          for (i = 8; i != 0; i--)
          {
             sample1 = *compressed++;
-            sample2 = sample1 << 4;
-            sample2 >>= 4;
+            sample2 = ((sample1 & 0x0f) ^ 0x08) - 0x08;
             sample1 >>= 4;
-            out = (sample1 << shift);
+            out = (sample1 * (1 << shift));
 
             out = out - prev1 + (prev1 >> 3) + (prev1 >> 4);
             prev1 = (int16) prev0;
             prev0 &= ~3;
-            *raw++ = prev0 = out + (prev0 << 1) - (prev0 >> 3) -
+            *raw++ = prev0 = out + (prev0 * 2) - (prev0 >> 3) -
                (prev0 >> 4) - (prev1 >> 6);
 
-            out = (sample2 << shift);
+            out = (sample2 * (1 << shift));
             out = out - prev1 + (prev1 >> 3) + (prev1 >> 4);
             prev1 = (int16) prev0;
             prev0 &= ~3;
-            *raw++ = prev0 = out + (prev0 << 1) - (prev0 >> 3) -
+            *raw++ = prev0 = out + (prev0 * 2) - (prev0 >> 3) -
                (prev0 >> 4) - (prev1 >> 6);
          }
          break;
@@ -614,13 +605,13 @@ static void MixStereo(int sample_count)
                // Snes9x 1.53's SPC_DSP.cpp, by blargg
                int feedback = (so.noise_gen << 13) ^ (so.noise_gen << 14);
                so.noise_gen = (feedback & 0x4000) ^ (so.noise_gen >> 1);
-               ch->sample = (so.noise_gen << 17) >> 17;
+               ch->sample = ((so.noise_gen & 0x7fff) ^ 0x4000) - 0x4000;
                ch->interpolate = 0;
 #else
                for (; VL > 0; VL--)
                   if ((so.noise_gen <<= 1) & 0x80000000L)
                      so.noise_gen ^= 0x0040001L;
-               ch->sample = (so.noise_gen << 17) >> 17;
+               ch->sample = ((so.noise_gen & 0x7fff) ^ 0x4000) - 0x4000;
 #endif
             }
 
@@ -898,7 +889,7 @@ static void MixMono(int sample_count)
                for (; V > 0; V--)
                   if ((so.noise_gen <<= 1) & 0x80000000L)
                      so.noise_gen ^= 0x0040001L;
-               ch->sample = (so.noise_gen << 17) >> 17;
+               ch->sample = ((so.noise_gen & 0x7fff) ^ 0x4000) - 0x4000;
             }
             V = (ch->sample * ch-> left_vol_level) / 128;
          }
