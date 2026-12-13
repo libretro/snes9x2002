@@ -283,8 +283,8 @@ void DSP1_Inverse(short Coefficient, short Exponent, short* iCoefficient, short*
          short i = DSP1ROM[(((Coefficient - 0x4000) >> 7) + 0x0065) & 1023];
 
          // Step Six: Iterate "estimated" Newton's Method
-         i = (i + (-i * (Coefficient * i >> 15) >> 15)) << 1;
-         i = (i + (-i * (Coefficient * i >> 15) >> 15)) << 1;
+         i = (i + (-i * (Coefficient * i >> 15) >> 15)) * 2;
+         i = (i + (-i * (Coefficient * i >> 15) >> 15)) * 2;
 
          *iCoefficient = i * Sign;
       }
@@ -430,7 +430,7 @@ void DSP1_Normalize(short m, short* Coefficient, short* Exponent)
 #endif
 
    if (e > 0)
-      *Coefficient = m * DSP1ROM[(0x21 + e) & 1023] << 1;
+      *Coefficient = m * DSP1ROM[(0x21 + e) & 1023] * 2;
    else
       *Coefficient = m;
 
@@ -469,7 +469,7 @@ void DSP1_Normalizefloat(int Product, short* Coefficient, short* Exponent)
 
    if (e > 0)
    {
-      *Coefficient = m * DSP1ROM[(0x0021 + e) & 1023] << 1;
+      *Coefficient = m * DSP1ROM[(0x0021 + e) & 1023] * 2;
 
       if (e < 15)
          *Coefficient += n * DSP1ROM[(0x0040 - e) & 1023] >> 15;
@@ -500,7 +500,7 @@ void DSP1_Normalizefloat(int Product, short* Coefficient, short* Exponent)
 #endif
 
          if (e > 15)
-            *Coefficient = n * DSP1ROM[(0x0012 + e) & 1023] << 1;
+            *Coefficient = n * DSP1ROM[(0x0012 + e) & 1023] * 2;
          else
             *Coefficient += n;
       }
@@ -1281,7 +1281,9 @@ short Op08X, Op08Y, Op08Z, Op08Ll, Op08Lh;
 
 void DSPOp08(void)
 {
-   int Op08Size = (Op08X * Op08X + Op08Y * Op08Y + Op08Z * Op08Z) << 1;
+   /* 32-bit result, wrapping like the DSP-1 */
+   uint32 Op08Size = ((uint32)(Op08X * Op08X) + (uint32)(Op08Y * Op08Y) +
+                      (uint32)(Op08Z * Op08Z)) << 1;
    Op08Ll = Op08Size & 0xffff;
    Op08Lh = (Op08Size >> 16) & 0xffff;
 }

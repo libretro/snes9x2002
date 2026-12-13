@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Builds sound_rom.h and render_rom.h from sound.s and render.s (needs
-ca65/ld65 from cc65); render.s's tables are generated here.
+"""Builds sound_rom.h, render_rom.h and dsp_rom.h from sound.s, render.s
+and dsp.s (needs ca65/ld65 from cc65); the tables for render.s and the
+command script for dsp.s are generated here.
 
 usage: python3 -I tests/rom/mkrom.py   (from the repository root)
 """
@@ -116,6 +117,55 @@ def render_tables():
     return "\n".join(lines) + "\n"
 
 
+def dsp_script():
+    """Command script for dsp.s: (kind, byte) pairs, kind 0 writes the
+    byte, 1 writes it plus the frame count, 2 reads a result; $FF ends."""
+    # (command, parameter words, result bytes); words marked by a tuple
+    # (w,) get the frame count added to their low byte.
+    cmds = [
+        (0x00, [0x4000, (0x1234,)], 2),            # multiply
+        (0x10, [(0x2000,), 0x0003], 4),            # inverse
+        (0x04, [(0x1000,), 0x0800], 4),            # sin/cos
+        (0x08, [(0x0100,), 0x0200, 0x0300], 4),    # radius
+        (0x18, [0x0100, 0x0200, (0x0300,), 0x0400], 2),  # range
+        (0x28, [(0x0123,), 0x0456, 0x0789], 2),    # distance
+        (0x0C, [(0x2000,), 0x0100, 0x0200], 4),    # 2D rotate
+        (0x1C, [(0x1000,), 0x2000, 0x3000, 0x0100, 0x0200, 0x0300], 6),
+        (0x01, [0x4000, (0x1000,), 0x2000, 0x3000], 0),  # attitude A
+        (0x11, [0x3000, 0x0800, (0x1800,), 0x2800], 0),  # attitude B
+        (0x21, [0x2000, 0x0400, 0x1400, (0x2400,)], 0),  # attitude C
+        (0x0D, [(0x0100,), 0x0200, 0x0300], 6),    # objective A
+        (0x1D, [0x0300, (0x0200,), 0x0100], 6),    # objective B
+        (0x2D, [0x0200, 0x0100, (0x0300,)], 6),    # objective C
+        (0x03, [(0x0100,), 0x0200, 0x0300], 6),    # subjective A
+        (0x13, [0x0300, (0x0200,), 0x0100], 6),    # subjective B
+        (0x23, [0x0200, 0x0100, (0x0300,)], 6),    # subjective C
+        (0x0B, [(0x0100,), 0x0200, 0x0300], 2),    # scalar A
+        (0x1B, [0x0300, (0x0200,), 0x0100], 2),    # scalar B
+        (0x2B, [0x0200, 0x0100, (0x0300,)], 2),    # scalar C
+        (0x14, [(0x1000,), 0x0800, 0x0400, 0x0100, 0x0200, 0x0300], 6),
+        # projection parameters, then commands that use them
+        (0x02, [(0x0400,), 0x0300, 0x0080, 0x0040, 0x0100, 0x2000, 0x1000], 8),
+        (0x06, [(0x0100,), 0x0200, 0x0040], 6),    # project object
+        (0x0E, [(0x0010,), 0x0020], 4),            # target
+    ]
+    out = []
+    for cmd, words, nread in cmds:
+        out += [0, cmd]
+        for w in words:
+            vary = isinstance(w, tuple)
+            w = w[0] if vary else w
+            out += [1 if vary else 0, w & 0xFF, 0, w >> 8]
+        out += [2, 0] * nread
+    # raster: two rows of mode 7 matrix data, then writes end the command
+    out += [0, 0x0A, 1, 0x40, 0, 0x00] + [2, 0] * 16 + [0, 0x00] * 8
+    out += [0xFF, 0]
+    lines = ['.export script', '.segment "RODATA"', "script:"]
+    for i in range(0, len(out), 16):
+        lines.append("   .byte " + ", ".join("$%02X" % b for b in out[i:i + 16]))
+    return "\n".join(lines) + "\n"
+
+
 def assemble(name, cfg, extra=None):
     with tempfile.TemporaryDirectory() as tmp:
         objs = []
@@ -160,3 +210,4 @@ def finish(rom, name):
 
 finish(assemble("sound", "lorom.cfg"), "sound")
 finish(assemble("render", "render.cfg", render_tables()), "render")
+finish(assemble("dsp", "render.cfg", dsp_script()), "dsp")

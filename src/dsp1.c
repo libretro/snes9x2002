@@ -1267,3 +1267,152 @@ uint8 DSP4GetByte(uint16 address)
    return t;
 }
 */
+
+/* Savestate support. The command state, plus every variable of the
+ * command emulation above: later commands read what earlier ones left
+ * (attitude matrices, projection parameters, the raster line), and
+ * packing them all is cheaper than telling them apart. Each element is
+ * packed big-endian, floats as their bit patterns. */
+typedef struct
+{
+   void*  p;
+   uint16 size;
+   uint16 count;
+} SDSP1Var;
+
+#define V(x) { &(x), sizeof(x), 1 }
+#define M(x) { (x), sizeof((x) [0][0]), 9 }
+
+static const SDSP1Var dsp1_vars [] =
+{
+   V(DSP1.waiting4command), V(DSP1.first_parameter), V(DSP1.command),
+   V(DSP1.in_count), V(DSP1.in_index), V(DSP1.out_count),
+   V(DSP1.out_index), { DSP1.parameters, 1, sizeof(DSP1.parameters) },
+   { DSP1.output, 1, sizeof(DSP1.output) },
+   V(BottomRightScreenX), V(BottomRightScreenY), V(BottomRightScreenZ),
+   V(CenterX), V(CenterY), V(CXdistance), V(Distance), V(DivideOp06),
+   V(GroundLX), V(GroundLY), V(GroundRX), V(GroundRY), M(matrixA),
+   M(matrixB), M(matrixC), V(NAas), V(NAasB), V(NAzs), V(NAzsB),
+   V(NumberOfSlope), V(ObjPX), V(ObjPX1), V(ObjPX2), V(ObjPY),
+   V(ObjPY1), V(ObjPY2), V(ObjPZ), V(ObjPZ1), V(ObjPZ2),
+   V(Op00Multiplicand), V(Op00Multiplier), V(Op00Result), V(Op01m),
+   V(Op01Xr), V(Op01Yr), V(Op01Zr), V(Op02AAS), V(Op02AZS), V(Op02CX),
+   V(Op02CXF), V(Op02CXSup), V(Op02CY), V(Op02CYF), V(Op02CYSup),
+   V(Op02FX), V(Op02FY), V(Op02FZ), V(Op02LES), V(Op02LESb), V(Op02LFE),
+   V(Op02VOF), V(Op02VVA), V(Op03F), V(Op03L), V(Op03U), V(Op03X),
+   V(Op03Y), V(Op03Z), V(Op04Angle), V(Op04Cos), V(Op04Radius),
+   V(Op04Sin), V(Op06H), V(Op06S), V(Op06V), V(Op06X), V(Op06Y),
+   V(Op06Z), V(Op08Lh), V(Op08Ll), V(Op08X), V(Op08Y), V(Op08Z),
+   V(Op0AA), V(Op0AB), V(Op0AC), V(Op0AD), V(Op0AVS), V(Op0BS),
+   V(Op0BX), V(Op0BY), V(Op0BZ), V(Op0CA), V(Op0CX1), V(Op0CX2),
+   V(Op0CY1), V(Op0CY2), V(Op0DF), V(Op0DL), V(Op0DU), V(Op0DX),
+   V(Op0DY), V(Op0DZ), V(Op0EH), V(Op0EV), V(Op0EX), V(Op0EY),
+   V(Op0FPass), V(Op0FRamsize), V(Op10Coefficient), V(Op10CoefficientR),
+   V(Op10Exponent), V(Op10ExponentR), V(Op11m), V(Op11Xr), V(Op11Yr),
+   V(Op11Zr), V(Op13F), V(Op13L), V(Op13U), V(Op13X), V(Op13Y),
+   V(Op13Z), V(Op14F), V(Op14L), V(Op14U), V(Op14Xr), V(Op14Xrr),
+   V(Op14Yr), V(Op14Yrr), V(Op14Zr), V(Op14Zrr), V(Op18D), V(Op18R),
+   V(Op18X), V(Op18Y), V(Op18Z), V(Op1BS), V(Op1BX), V(Op1BY), V(Op1BZ),
+   V(Op1CX), V(Op1CX1), V(Op1CX2), V(Op1CXAR), V(Op1CXBR), V(Op1CY),
+   V(Op1CY1), V(Op1CY2), V(Op1CYAR), V(Op1CYBR), V(Op1CZ), V(Op1CZ1),
+   V(Op1CZ2), V(Op1CZAR), V(Op1CZBR), V(Op1DF), V(Op1DL), V(Op1DU),
+   V(Op1DX), V(Op1DY), V(Op1DZ), V(Op20Multiplicand), V(Op20Multiplier),
+   V(Op20Result), V(Op21m), V(Op21Xr), V(Op21Yr), V(Op21Zr), V(Op23F),
+   V(Op23L), V(Op23U), V(Op23X), V(Op23Y), V(Op23Z), V(Op28R), V(Op28X),
+   V(Op28Y), V(Op28Z), V(Op2BS), V(Op2BX), V(Op2BY), V(Op2BZ), V(Op2DF),
+   V(Op2DL), V(Op2DU), V(Op2DX), V(Op2DY), V(Op2DZ), V(Op2FSize),
+   V(Op2FUnknown), V(Op38D), V(Op38R), V(Op38X), V(Op38Y), V(Op38Z),
+   V(RasterLSlopeX), V(RasterLSlopeY), V(RasterLSlopeZ), V(RasterLX),
+   V(RasterLY), V(RasterLZ), V(RasterRSlopeX), V(RasterRSlopeY),
+   V(RasterRSlopeZ), V(RasterRX), V(RasterRY), V(RasterRZ), V(Ready),
+   V(ReversedLES), V(RHPos), V(RVPos), V(RXRes), V(RYRes), V(ScrDispl),
+   V(ScreenLX1), V(ScreenLY1), V(ScreenLZ1), V(ScreenX), V(ScreenY),
+   V(ScreenZ), V(tanval2), V(Temp), V(TopLeftScreenX),
+   V(TopLeftScreenY), V(TopLeftScreenZ), V(TValDebug), V(TValDebug2),
+   V(ViewerAX), V(ViewerAY), V(ViewerAZ), V(ViewerX), V(ViewerX0),
+   V(ViewerX1), V(ViewerXc), V(ViewerY), V(ViewerY0), V(ViewerY1),
+   V(ViewerYc), V(ViewerZ), V(ViewerZ0), V(ViewerZ1), V(ViewerZc)
+};
+
+#undef V
+#undef M
+
+int S9xDSP1StateSize(void)
+{
+   int len = 0;
+   unsigned i;
+
+   for (i = 0; i < sizeof(dsp1_vars) / sizeof(dsp1_vars [0]); i++)
+      len += dsp1_vars [i].size * dsp1_vars [i].count;
+   return len;
+}
+
+void S9xDSP1PackState(uint8* p)
+{
+   unsigned i, j;
+
+   for (i = 0; i < sizeof(dsp1_vars) / sizeof(dsp1_vars [0]); i++)
+   {
+      const uint8* v = (const uint8*) dsp1_vars [i].p;
+      for (j = 0; j < dsp1_vars [i].count; j++, v += dsp1_vars [i].size)
+      {
+         uint16 w;
+         uint32 d;
+         switch (dsp1_vars [i].size)
+         {
+         case 1:
+            *p++ = *v;
+            break;
+         case 2:
+            memcpy(&w, v, 2);
+            *p++ = (uint8)(w >> 8);
+            *p++ = (uint8) w;
+            break;
+         default:
+            memcpy(&d, v, 4);
+            *p++ = (uint8)(d >> 24);
+            *p++ = (uint8)(d >> 16);
+            *p++ = (uint8)(d >> 8);
+            *p++ = (uint8) d;
+            break;
+         }
+      }
+   }
+}
+
+/* A shorter block leaves the remaining variables alone. */
+void S9xDSP1UnpackState(const uint8* p, int len)
+{
+   const uint8* end = p + len;
+   unsigned i, j;
+
+   for (i = 0; i < sizeof(dsp1_vars) / sizeof(dsp1_vars [0]); i++)
+   {
+      uint8* v = (uint8*) dsp1_vars [i].p;
+      for (j = 0; j < dsp1_vars [i].count; j++, v += dsp1_vars [i].size)
+      {
+         uint16 w;
+         uint32 d;
+         if (end - p < dsp1_vars [i].size)
+            return;
+         switch (dsp1_vars [i].size)
+         {
+         case 1:
+            *v = *p++;
+            break;
+         case 2:
+            w  = (uint16)(*p++ << 8);
+            w |= *p++;
+            memcpy(v, &w, 2);
+            break;
+         default:
+            d  = (uint32) *p++ << 24;
+            d |= (uint32) *p++ << 16;
+            d |= (uint32) *p++ << 8;
+            d |= *p++;
+            memcpy(v, &d, 4);
+            break;
+         }
+      }
+   }
+}

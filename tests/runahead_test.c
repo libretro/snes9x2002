@@ -19,6 +19,7 @@
 #include "libretro.h"
 #include "rom/sound_rom.h"
 #include "rom/render_rom.h"
+#include "rom/dsp_rom.h"
 
 #define FRAMES       480
 #define MAX_SAMPLES  (FRAMES * 2 * 2048)
@@ -58,7 +59,8 @@ static int low_pass     = 0;
 
 /* The sound ROM covers the APU and timing; the render ROM cycles through
  * every BG mode, colour math, windows and HDMA, so stale PPU or renderer
- * latches after a load show up as a video mismatch. */
+ * latches after a load show up as a video mismatch; the DSP-1 ROM saves
+ * with DSP-1 commands half done. */
 typedef struct
 {
    const char *name;
@@ -71,6 +73,7 @@ typedef struct
 static const rom_t roms[] = {
    { "sound",  sound_rom,  sizeof(sound_rom),  240, 1 },
    { "render", render_rom, sizeof(render_rom), 480, 0 },
+   { "dsp",    dsp_rom,    sizeof(dsp_rom),    480, 0 },
 };
 static const rom_t *rom = &roms[0];
 

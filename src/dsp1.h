@@ -121,6 +121,9 @@ typedef struct
 } SDSP1;
 
 void S9xResetDSP1(void);
+int  S9xDSP1StateSize(void);
+void S9xDSP1PackState(uint8* p);
+void S9xDSP1UnpackState(const uint8* p, int len);
 uint8 S9xGetDSP(uint16 Address);
 void S9xSetDSP(uint8 Byte, uint16 Address);
 

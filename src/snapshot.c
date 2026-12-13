@@ -68,6 +68,7 @@
 #endif
 #include "srtc.h"
 #include "sdd1.h"
+#include "dsp1.h"
 
 
 // notaz: file i/o function pointers for states,
@@ -559,6 +560,8 @@ static void ExtraApply(const bool8* needs_decode)
 
 static void Freeze(void);
 static int Unfreeze(void);
+static uint8* FreezeLend(char* name, int len);
+static int UnfreezeHeader(char* name, int* len);
 void FreezeStruct(char* name, void* base, FreezeData* fields,
                   int num_fields);
 void FreezeBlock(char* name, uint8* block, int size);
@@ -685,6 +688,12 @@ static void Freeze()
    ExtraCapture();
    FreezeStruct("EXT", &extra, SnapExtra, COUNT(SnapExtra));
    FreezeStruct("ECH", Echo, SnapEcho, COUNT(SnapEcho));
+   if (Settings.DSP1Master)
+   {
+      uint8* p = FreezeLend("DS1", S9xDSP1StateSize());
+      if (p)
+         S9xDSP1PackState(p);
+   }
    S9xSetSoundMute(FALSE);
 }
 
@@ -700,6 +709,7 @@ static int Unfreeze(void)
    unsigned int i;
    bool8 has_extra;
    bool8 needs_decode [NUM_CHANNELS];
+   int ds1_len;
 
    unsigned int len = strlen(SNAPSHOT_MAGIC) + 1 + 4 + 1;
    if (statef_read(buffer, len) != (int)len)
@@ -836,6 +846,14 @@ static int Unfreeze(void)
                               COUNT(SnapExtra)) == SUCCESS &&
                UnfreezeStruct("ECH", Echo, SnapEcho,
                               COUNT(SnapEcho)) == SUCCESS;
+   if (has_extra && Settings.DSP1Master &&
+         UnfreezeHeader("DS1", &ds1_len) == SUCCESS)
+   {
+      const uint8* p = (const uint8*) statef_lend(ds1_len);
+      if (!p)
+         return (WRONG_FORMAT);
+      S9xDSP1UnpackState(p, ds1_len);
+   }
    for (i = 0; i < NUM_CHANNELS; i++)
       needs_decode [i] = SoundData.channels [i].needs_decode;
    S9xFixSoundAfterSnapshotLoad();
@@ -1165,6 +1183,8 @@ int32 SnapshotSize(void)
 #endif
    len += StructSize("EXT", SnapExtra, COUNT(SnapExtra));
    len += StructSize("ECH", SnapEcho, COUNT(SnapEcho));
+   if (Settings.DSP1Master)
+      len += BlockSize("DS1", S9xDSP1StateSize());
 
    return len;
 }
