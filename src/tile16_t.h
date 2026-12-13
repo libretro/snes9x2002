@@ -13,12 +13,12 @@
 #include "tile16.h"
 
 #define MACRO_CONCAT(a,b) a##b
-#define DEC_DRAW(n) MACRO_CONCAT(void DrawTile16, n)(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
-#define DEC_DRAWCLIPPED(n) MACRO_CONCAT(void DrawClippedTile16, n)(uint32 Tile, uint32 Offset, uint32 StartPixel, uint32 Width,  uint32 StartLine, uint32 LineCount)
+#define DEC_DRAW(n) MACRO_CONCAT(void DrawTile16, n)(uint32 Tile, int32 Offset, uint32 StartLine, uint32 LineCount)
+#define DEC_DRAWCLIPPED(n) MACRO_CONCAT(void DrawClippedTile16, n)(uint32 Tile, int32 Offset, uint32 StartPixel, uint32 Width,  uint32 StartLine, uint32 LineCount)
 
 #ifdef __FAST_OBJS__
 
-#define DEC_DRAWNOZ(n) MACRO_CONCAT(void DrawNoZTile16, n)(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
+#define DEC_DRAWNOZ(n) MACRO_CONCAT(void DrawNoZTile16, n)(uint32 Tile, int32 Offset, uint32 StartLine, uint32 LineCount)
 
 #define ROW(width) \
          "	mov	r10, " width "			\n" \

@@ -490,7 +490,7 @@ static INLINE void WRITE_4PIXELS16_FLIPPEDx2x2(uint32 Offset, uint8* Pixels)
 
 #ifdef __FAST_OBJS__
 // DrawNoZTile16 -----------------------------------------
-void DrawNoZTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
+void DrawNoZTile16(uint32 Tile, int32 Offset, uint32 StartLine, uint32 LineCount)
 {
 
    TILE_PREAMBLE
@@ -632,7 +632,7 @@ void DrawNoZTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCoun
 #endif // #ifdef __FAST_OBJS__
 
 // DrawTile16 -----------------------------------------
-void DrawTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
+void DrawTile16(uint32 Tile, int32 Offset, uint32 StartLine, uint32 LineCount)
 {
    TILE_PREAMBLE
 
@@ -785,7 +785,7 @@ void DrawTile16(uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount)
 }
 
 // DrawClippedTile16 -----------------------------------------
-void DrawClippedTile16(uint32 Tile, uint32 Offset,
+void DrawClippedTile16(uint32 Tile, int32 Offset,
                        uint32 StartPixel, uint32 Width,
                        uint32 StartLine, uint32 LineCount)
 {
@@ -1651,7 +1651,7 @@ void DrawClippedTile16(uint32 Tile, uint32 Offset,
 
 }
 
-void DrawTile16x2(uint32 Tile, uint32 Offset, uint32 StartLine,
+void DrawTile16x2(uint32 Tile, int32 Offset, uint32 StartLine,
                   uint32 LineCount)
 {
    TILE_PREAMBLE
@@ -1661,7 +1661,7 @@ void DrawTile16x2(uint32 Tile, uint32 Offset, uint32 StartLine,
    RENDER_TILE(WRITE_4PIXELS16x2, WRITE_4PIXELS16_FLIPPEDx2, 8)
 }
 
-void DrawClippedTile16x2(uint32 Tile, uint32 Offset,
+void DrawClippedTile16x2(uint32 Tile, int32 Offset,
                          uint32 StartPixel, uint32 Width,
                          uint32 StartLine, uint32 LineCount)
 {
@@ -1673,7 +1673,7 @@ void DrawClippedTile16x2(uint32 Tile, uint32 Offset,
    RENDER_CLIPPED_TILE(WRITE_4PIXELS16x2, WRITE_4PIXELS16_FLIPPEDx2, 8)
 }
 
-void DrawTile16x2x2(uint32 Tile, uint32 Offset, uint32 StartLine,
+void DrawTile16x2x2(uint32 Tile, int32 Offset, uint32 StartLine,
                     uint32 LineCount)
 {
    TILE_PREAMBLE
@@ -1683,7 +1683,7 @@ void DrawTile16x2x2(uint32 Tile, uint32 Offset, uint32 StartLine,
    RENDER_TILE(WRITE_4PIXELS16x2x2, WRITE_4PIXELS16_FLIPPEDx2x2, 8)
 }
 
-void DrawClippedTile16x2x2(uint32 Tile, uint32 Offset,
+void DrawClippedTile16x2x2(uint32 Tile, int32 Offset,
                            uint32 StartPixel, uint32 Width,
                            uint32 StartLine, uint32 LineCount)
 {
@@ -1695,7 +1695,7 @@ void DrawClippedTile16x2x2(uint32 Tile, uint32 Offset,
    RENDER_CLIPPED_TILE(WRITE_4PIXELS16x2x2, WRITE_4PIXELS16_FLIPPEDx2x2, 8)
 }
 
-void DrawLargePixel16(uint32 Tile, uint32 Offset,
+void DrawLargePixel16(uint32 Tile, int32 Offset,
                       uint32 StartPixel, uint32 Pixels,
                       uint32 StartLine, uint32 LineCount)
 {
@@ -1712,7 +1712,7 @@ void DrawLargePixel16(uint32 Tile, uint32 Offset,
 }
 
 
-void DrawLargePixel16Add(uint32 Tile, uint32 Offset,
+void DrawLargePixel16Add(uint32 Tile, int32 Offset,
                          uint32 StartPixel, uint32 Pixels,
                          uint32 StartLine, uint32 LineCount)
 {
@@ -1732,7 +1732,7 @@ void DrawLargePixel16Add(uint32 Tile, uint32 Offset,
    RENDER_TILE_LARGE(GFX.ScreenColors [pixel], LARGE_ADD_PIXEL)
 }
 
-void DrawLargePixel16Add1_2(uint32 Tile, uint32 Offset,
+void DrawLargePixel16Add1_2(uint32 Tile, int32 Offset,
                             uint32 StartPixel, uint32 Pixels,
                             uint32 StartLine, uint32 LineCount)
 {
@@ -1752,7 +1752,7 @@ void DrawLargePixel16Add1_2(uint32 Tile, uint32 Offset,
    RENDER_TILE_LARGE(GFX.ScreenColors [pixel], LARGE_ADD_PIXEL1_2)
 }
 
-void DrawLargePixel16Sub(uint32 Tile, uint32 Offset,
+void DrawLargePixel16Sub(uint32 Tile, int32 Offset,
                          uint32 StartPixel, uint32 Pixels,
                          uint32 StartLine, uint32 LineCount)
 {
@@ -1773,7 +1773,7 @@ void DrawLargePixel16Sub(uint32 Tile, uint32 Offset,
    RENDER_TILE_LARGE(GFX.ScreenColors [pixel], LARGE_SUB_PIXEL)
 }
 
-void DrawLargePixel16Sub1_2(uint32 Tile, uint32 Offset,
+void DrawLargePixel16Sub1_2(uint32 Tile, int32 Offset,
                             uint32 StartPixel, uint32 Pixels,
                             uint32 StartLine, uint32 LineCount)
 {
@@ -1793,7 +1793,7 @@ void DrawLargePixel16Sub1_2(uint32 Tile, uint32 Offset,
    RENDER_TILE_LARGE(GFX.ScreenColors [pixel], LARGE_SUB_PIXEL1_2)
 }
 
-void DrawHiResTile16(uint32 Tile, uint32 Offset, uint32 StartLine,
+void DrawHiResTile16(uint32 Tile, int32 Offset, uint32 StartLine,
                      uint32 LineCount)
 {
    TILE_PREAMBLE
@@ -1804,7 +1804,7 @@ void DrawHiResTile16(uint32 Tile, uint32 Offset, uint32 StartLine,
    RENDER_TILEHI(WRITE_4PIXELSHI16, WRITE_4PIXELSHI16_FLIPPED, 4)
 }
 
-void DrawHiResClippedTile16(uint32 Tile, uint32 Offset,
+void DrawHiResClippedTile16(uint32 Tile, int32 Offset,
                             uint32 StartPixel, uint32 Width,
                             uint32 StartLine, uint32 LineCount)
 {

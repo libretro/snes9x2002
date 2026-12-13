@@ -6,7 +6,7 @@ on:
 
 jobs:
   savestate:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -46,7 +46,7 @@ jobs:
           ./runahead_test ./snes9x2002_libretro.so
 
   sanitizers:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -95,7 +95,7 @@ jobs:
           ./render_test ./snes9x2002_libretro.so ./snes9x2002_libretro.so
 
   arm:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -134,7 +134,7 @@ jobs:
           done
 
   big-endian:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
