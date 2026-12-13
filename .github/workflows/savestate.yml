@@ -1,0 +1,82 @@
+name: Savestate regression
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  savestate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build core
+        run: make -j"$(nproc)"
+
+      - name: Determinism and bounds
+        run: |
+          gcc -std=gnu89 -O1 -Ilibretro/libretro-common/include \
+            tests/savestate_test.c -o savestate_test -ldl
+          ./savestate_test ./snes9x2002_libretro.so
+
+      - name: No heap allocation per serialize/unserialize
+        run: |
+          gcc -std=gnu89 -O1 -DCOUNT_ALLOCS -rdynamic \
+            -Ilibretro/libretro-common/include \
+            tests/savestate_test.c -o savestate_test_allocs -ldl
+          ./savestate_test_allocs ./snes9x2002_libretro.so
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ASan + UBSan + LSan
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          SAN="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+          make -j"$(nproc)" CC="gcc $SAN"
+          gcc $SAN -std=gnu89 -O1 -Ilibretro/libretro-common/include \
+            tests/savestate_test.c -o savestate_test -ldl
+          ./savestate_test ./snes9x2002_libretro.so
+
+      - name: Install clang sanitizer runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 libclang-rt-18-dev
+
+      - name: MSan (uninitialised bytes in states)
+        env:
+          MSAN_OPTIONS: halt_on_error=1
+        run: |
+          make clean
+          MS="clang-18 -fsanitize=memory -fno-omit-frame-pointer -g -O1"
+          make -j"$(nproc)" CC="$MS" \
+            SHARED="-shared -Wl,--version-script=libretro/link.T"
+          $MS -std=gnu89 -Ilibretro/libretro-common/include \
+            tests/savestate_test.c -o savestate_test -ldl
+          ./savestate_test ./snes9x2002_libretro.so
+
+  arm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross toolchain and qemu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user
+
+      - name: ARM_ASM build under qemu
+        run: |
+          make -j"$(nproc)" platform=unix \
+            CC="arm-linux-gnueabihf-gcc -marm" ARM_ASM=1
+          for v in "" "-DCOUNT_ALLOCS -rdynamic"; do
+            arm-linux-gnueabihf-gcc -marm -std=gnu89 -O1 $v \
+              -Ilibretro/libretro-common/include \
+              tests/savestate_test.c -o savestate_test -ldl
+            qemu-arm -L /usr/arm-linux-gnueabihf \
+              ./savestate_test ./snes9x2002_libretro.so
+          done

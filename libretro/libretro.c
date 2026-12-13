@@ -57,7 +57,6 @@
 #include <fcntl.h>
 
 #include <libretro.h>
-#include <streams/memory_stream.h>
 #include "libretro_core_options.h"
 
 #include "../src/snes9x.h"
@@ -121,8 +120,6 @@ static bool retro_audio_buff_underrun            = false;
 static unsigned retro_audio_latency              = 0;
 static bool update_audio_latency                 = false;
 
-static memstream_t *s_stream                     = NULL;
-
 /* Backing buffer for the in-memory STREAM abstraction (see snes9x.h).
  * Upstream libretro-common dropped memstream_set_buffer and now requires
  * the buffer at memstream_open() time, so we publish it here for the
@@ -136,26 +133,63 @@ void S9xSetStreamBuffer(unsigned char *buffer, unsigned long long size)
    s9x_stream_buffer_size = size;
 }
 
+/* Savestate cursor over the frontend's buffer; nothing is allocated. */
+static uint8_t *s_buf  = NULL;
+static size_t   s_size = 0;
+static size_t   s_pos  = 0;
+
 static int s_open(const char *fname, const char *mode)
 {
-   unsigned writing = 0;
-
-   if (mode)
-      if (strcmp(mode, "wb") == 0)
-         writing = 1;
-
-   s_stream = memstream_open((uint8_t*)s9x_stream_buffer,
-         (uint64_t)s9x_stream_buffer_size, writing);
-   return TRUE;
+   s_buf  = (uint8_t*)s9x_stream_buffer;
+   s_size = (size_t)s9x_stream_buffer_size;
+   s_pos  = 0;
+   return s_buf != NULL;
 }
 
-static int s_read(void *p, int l) { return memstream_read(s_stream, p, l); }
-static int s_write(void *p, int l) { return memstream_write(s_stream, p, l); }
-static void s_close(void) { memstream_close(s_stream); s_stream = NULL; }
+static int s_read(void *p, int l)
+{
+   if (l < 0)
+      return 0;
+   if ((size_t)l > s_size - s_pos)
+      l = (int)(s_size - s_pos);
+   memcpy(p, s_buf + s_pos, l);
+   s_pos += l;
+   return l;
+}
+
+static int s_write(void *p, int l)
+{
+   if (l < 0)
+      return 0;
+   if ((size_t)l > s_size - s_pos)
+      l = (int)(s_size - s_pos);
+   memcpy(s_buf + s_pos, p, l);
+   s_pos += l;
+   return l;
+}
+
+/* Lends the next l bytes of the buffer in place; NULL if they don't fit. */
+static void *s_lend(int l)
+{
+   uint8_t *p;
+   if (l < 0 || (size_t)l > s_size - s_pos)
+      return NULL;
+   p      = s_buf + s_pos;
+   s_pos += l;
+   return p;
+}
+
+static void s_close(void)
+{
+   s_buf  = NULL;
+   s_size = 0;
+   s_pos  = 0;
+}
 
 int  (*statef_open)(const char *fname, const char *mode) = s_open;
 int  (*statef_read)(void *p, int l) = s_read;
 int  (*statef_write)(void *p, int l) = s_write;
+void*(*statef_lend)(int l) = s_lend;
 void (*statef_close)(void) = s_close;
 
 void *retro_get_memory_data(unsigned type)

@@ -75,7 +75,11 @@
 extern int (*statef_open)(const char* fname, const char* mode);
 extern int (*statef_read)(void* p, int l);
 extern int (*statef_write)(void* p, int l);
+extern void* (*statef_lend)(int l);
 extern void (*statef_close)();
+
+/* Cleared when a save runs out of buffer. */
+static bool8 freeze_ok;
 
 extern uint8* SRAM;
 
@@ -418,6 +422,12 @@ int UnfreezeStruct(char* name, void* base, FreezeData* fields,
                    int num_fields);
 int UnfreezeBlock(char* name, uint8* block, int size);
 
+static void FreezeWrite(void* p, int l)
+{
+   if (statef_write(p, l) != l)
+      freeze_ok = FALSE;
+}
+
 bool8 Snapshot(const char* filename)
 {
    return (S9xFreezeGame(filename));
@@ -427,9 +437,10 @@ bool8 S9xFreezeGame(const char* filename)
 {
    if (statef_open(filename, "wb"))
    {
+      freeze_ok = TRUE;
       Freeze();
       statef_close();
-      return (TRUE);
+      return (freeze_ok);
    }
    return (FALSE);
 }
@@ -484,9 +495,9 @@ static void Freeze()
       SoundData.channels [i].previous16 [1] = (int16) SoundData.channels [i].previous [1];
    }
    sprintf(buffer, "%s:%04d\n", SNAPSHOT_MAGIC, SNAPSHOT_VERSION);
-   statef_write(buffer, strlen(buffer));
+   FreezeWrite(buffer, strlen(buffer));
 	strcpy(buffer, "NAM:000001:");
-   statef_write(buffer, strlen(buffer) + 1);
+   FreezeWrite(buffer, strlen(buffer) + 1);
    FreezeStruct("CPU", &CPU, SnapCPU, COUNT(SnapCPU));
    FreezeStruct("REG", &Registers, SnapRegisters, COUNT(SnapRegisters));
    FreezeStruct("PPU", &PPU, SnapPPU, COUNT(SnapPPU));
@@ -697,11 +708,46 @@ int FreezeSize(int size, int type)
    }
 }
 
+static int StructLen(FreezeData* fields, int num_fields)
+{
+   int len = 0;
+   int i;
+
+   for (i = 0; i < num_fields; i++)
+   {
+      int end = fields [i].offset + FreezeSize(fields [i].size,
+                                               fields [i].type);
+      if (end > len)
+         len = end;
+   }
+
+   return len;
+}
+
+/* Writes the block header and lends the block's bytes in the stream. */
+static uint8* FreezeLend(char* name, int len)
+{
+   char header [32];
+   int hlen;
+   uint8* p;
+
+   sprintf(header, "%s:%06d:", name, len);
+   hlen = strlen(header);
+
+   if (!(p = (uint8*) statef_lend(hlen + len)))
+   {
+      freeze_ok = FALSE;
+      return NULL;
+   }
+
+   memcpy(p, header, hlen);
+   return p + hlen;
+}
+
 void FreezeStruct(char* name, void* base, FreezeData* fields,
                   int num_fields)
 {
-   // Work out the size of the required block
-   int len = 0;
+   int len = StructLen(fields, num_fields);
    int i;
    int j;
    uint8 *block;
@@ -710,18 +756,11 @@ void FreezeStruct(char* name, void* base, FreezeData* fields,
    uint32 dword;
    int64  qword;
 
-   for (i = 0; i < num_fields; i++)
-   {
-      if (fields [i].offset + FreezeSize(fields [i].size,
-                                         fields [i].type) > len)
-         len = fields [i].offset + FreezeSize(fields [i].size,
-                                              fields [i].type);
-   }
+   if (!(block = FreezeLend(name, len)))
+      return;
+   ptr = block;
 
-   block = (uint8*)malloc(len);
-   ptr   = block;
-
-   // Build the block ready to be streamed out
+   /* Pack straight into the frontend's buffer */
    for (i = 0; i < num_fields; i++)
    {
       switch (fields [i].type)
@@ -758,7 +797,7 @@ void FreezeStruct(char* name, void* base, FreezeData* fields,
             }
             break;
          case uint8_ARRAY_V:
-            memmove(ptr, (uint8*) base + fields [i].offset, fields [i].size);
+            memcpy(ptr, (uint8*) base + fields [i].offset, fields [i].size);
             ptr += fields [i].size;
             break;
          case uint16_ARRAY_V:
@@ -782,54 +821,56 @@ void FreezeStruct(char* name, void* base, FreezeData* fields,
       }
    }
 
-   FreezeBlock(name, block, len);
-
-   free(block);
+   /* The block is sized by struct offsets; zero the unpacked tail */
+   memset(ptr, 0, (block + len) - ptr);
 }
 
 void FreezeBlock(char* name, uint8* block, int size)
 {
-   char buffer [512];
-   sprintf(buffer, "%s:%06d:", name, size);
-   statef_write(buffer, strlen(buffer));
-   statef_write(block, size);
+   uint8* p = FreezeLend(name, size);
+   if (p)
+      memcpy(p, block, size);
+}
 
+/* Validates a block header and returns the stored block length. */
+static int UnfreezeHeader(char* name, int* len)
+{
+   const char* header = (const char*) statef_lend(11);
+
+   if (!header || strncmp(header, name, 3) != 0 || header [3] != ':' ||
+         header [10] != ':' || (*len = atoi(&header [4])) <= 0)
+      return (WRONG_FORMAT);
+
+   return (SUCCESS);
 }
 
 int UnfreezeStruct(char* name, void* base, FreezeData* fields,
                    int num_fields)
 {
-   // Work out the size of the required block
-   int len = 0;
+   int len;
    int i;
    int j;
+   int result;
    uint16 word;
    uint32 dword;
    int64  qword;
-   int result;
-   uint8 *block;
-   uint8 *ptr;
+   const uint8 *ptr;
+   const uint8 *end;
 
-   for (i = 0; i < num_fields; i++)
-   {
-      if (fields [i].offset + FreezeSize(fields [i].size,
-                                         fields [i].type) > len)
-         len = fields [i].offset + FreezeSize(fields [i].size,
-                                              fields [i].type);
-   }
-
-   block = (uint8*)malloc(len);
-   ptr = block;
-
-   if ((result = UnfreezeBlock(name, block, len)) != SUCCESS)
-   {
-      free(block);
+   if ((result = UnfreezeHeader(name, &len)) != SUCCESS)
       return (result);
-   }
 
-   // Unpack the block of data into a C structure
+   /* Unpack straight from the frontend's buffer */
+   if (!(ptr = (const uint8*) statef_lend(len)))
+      return (WRONG_FORMAT);
+   end = ptr + len;
+
    for (i = 0; i < num_fields; i++)
    {
+      /* A shorter block from an older state leaves later fields alone */
+      if (FreezeSize(fields [i].size, fields [i].type) > end - ptr)
+         break;
+
       switch (fields [i].type)
       {
       case INT_V:
@@ -844,9 +885,9 @@ int UnfreezeStruct(char* name, void* base, FreezeData* fields,
             *((uint16*)((uint8*) base + fields [i].offset)) = word;
             break;
          case 4:
-            dword  = *ptr++ << 24;
-            dword |= *ptr++ << 16;
-            dword |= *ptr++ << 8;
+            dword  = (uint32) *ptr++ << 24;
+            dword |= (uint32) *ptr++ << 16;
+            dword |= (uint32) *ptr++ << 8;
             dword |= *ptr++;
             *((uint32*)((uint8*) base + fields [i].offset)) = dword;
             break;
@@ -864,7 +905,7 @@ int UnfreezeStruct(char* name, void* base, FreezeData* fields,
          }
          break;
       case uint8_ARRAY_V:
-         memmove((uint8*) base + fields [i].offset, ptr, fields [i].size);
+         memcpy((uint8*) base + fields [i].offset, ptr, fields [i].size);
          ptr += fields [i].size;
          break;
       case uint16_ARRAY_V:
@@ -878,9 +919,9 @@ int UnfreezeStruct(char* name, void* base, FreezeData* fields,
       case uint32_ARRAY_V:
          for (j = 0; j < fields [i].size; j++)
          {
-            dword  = *ptr++ << 24;
-            dword |= *ptr++ << 16;
-            dword |= *ptr++ << 8;
+            dword  = (uint32) *ptr++ << 24;
+            dword |= (uint32) *ptr++ << 16;
+            dword |= (uint32) *ptr++ << 8;
             dword |= *ptr++;
             *((uint32*)((uint8*) base + fields [i].offset + j * 4)) = dword;
          }
@@ -888,38 +929,23 @@ int UnfreezeStruct(char* name, void* base, FreezeData* fields,
       }
    }
 
-   //    delete block;
-   free(block);
-   return (result);
+   return (SUCCESS);
 }
 
 int UnfreezeBlock(char* name, uint8* block, int size)
 {
-   char buffer [20];
-   int len = 0;
-   int rem = 0;
+   int len;
+   int result;
+   const uint8* p;
 
-   if (statef_read(buffer, 11) != 11 ||
-         strncmp(buffer, name, 3) != 0 || buffer [3] != ':' ||
-         (len = atoi(&buffer [4])) == 0)
+   if ((result = UnfreezeHeader(name, &len)) != SUCCESS)
+      return (result);
+
+   /* Oversized blocks are skipped past, not read into scratch */
+   if (!(p = (const uint8*) statef_lend(len)))
       return (WRONG_FORMAT);
 
-   if (len > size)
-   {
-      rem = len - size;
-      len = size;
-   }
-
-   if (statef_read(block, len) != len)
-      return (WRONG_FORMAT);
-
-   if (rem)
-   {
-      char* junk = (char*)malloc(rem);
-      statef_read(junk, rem);
-      free(junk);
-   }
-
+   memcpy(block, p, len < size ? len : size);
    return (SUCCESS);
 }
 
@@ -933,19 +959,7 @@ static int32 BlockSize(char *name, int data_size)
 static int32 StructSize(char* name, FreezeData* fields,
                       int num_fields)
 {
-   // Work out the size of the required block
-   int len = 0;
-   int i;
-
-   for (i = 0; i < num_fields; i++)
-   {
-      if (fields [i].offset + FreezeSize(fields [i].size,
-                                         fields [i].type) > len)
-         len = fields [i].offset + FreezeSize(fields [i].size,
-                                              fields [i].type);
-   }
-
-   return BlockSize(name, len);
+   return BlockSize(name, StructLen(fields, num_fields));
 }
 
 int32 SnapshotSize(void)
