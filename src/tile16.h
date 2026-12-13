@@ -269,6 +269,18 @@ extern uint32 TileBlank;
 
 
 
+/* The hi-res writers read every other byte, as laid out in the tile
+ * cache; dd holds the four masked pixels in bytes 0-3. */
+#define HI_PIXELS(WRITE) \
+{ \
+   uint8 hp [8]; \
+   hp [0] = (uint8) dd; \
+   hp [2] = (uint8) (dd >> 8); \
+   hp [4] = (uint8) (dd >> 16); \
+   hp [6] = (uint8) (dd >> 24); \
+   WRITE (Offset, hp); \
+}
+
 #define RENDER_CLIPPED_TILEHI(NORMAL, FLIPPED, N) \
    d1=(d1&0xFF)|((d1&0xFF0000)>>8)|((d2&0xFF)<<16)|((d2&0xFF0000)<<8);\
     if (!(Tile & (V_FLIP | H_FLIP))) \
@@ -277,7 +289,7 @@ extern uint32 TileBlank;
    for (l = LineCount; l != 0; l--, bp += 8, Offset += GFX_PPL) \
    { \
        /*if ((dd = (*(uint32 *) bp) & d1))*/if (dd = (((((uint32)bp[6])<<24)|(((uint32)bp[4])<<16)|(((uint32)bp[2])<<8)|((uint32)bp[0]))&d1)) \
-      NORMAL (Offset, (uint8 *) &dd); \
+      HI_PIXELS (NORMAL); \
    } \
     } \
     else \
@@ -289,7 +301,7 @@ extern uint32 TileBlank;
    for (l = LineCount; l != 0; l--, bp += 8, Offset += GFX_PPL) \
    { \
        /*if ((dd = *(uint32 *) (bp + 4) & d1))*/if (dd = (((((uint32)bp[6])<<24)|(((uint32)bp[4])<<16)|(((uint32)bp[2])<<8)|((uint32)bp[0]))&d1)) \
-      FLIPPED (Offset, (uint8 *) &dd); \
+      HI_PIXELS (FLIPPED); \
    } \
     } \
     else \
@@ -301,7 +313,7 @@ extern uint32 TileBlank;
    for (l = LineCount; l != 0; l--, bp -= 8, Offset += GFX_PPL) \
    { \
        /*if ((dd = *(uint32 *) (bp + 4) & d1))*/if (dd = (((((uint32)bp[6])<<24)|(((uint32)bp[4])<<16)|(((uint32)bp[2])<<8)|((uint32)bp[0]))&d1)) \
-      FLIPPED (Offset, (uint8 *) &dd); \
+      HI_PIXELS (FLIPPED); \
    } \
     } \
     else \
@@ -310,7 +322,7 @@ extern uint32 TileBlank;
    for (l = LineCount; l != 0; l--, bp -= 8, Offset += GFX_PPL) \
    { \
        /*if ((dd = (*(uint32 *) bp) & d1))*/ if (dd = (((((uint32)bp[6])<<24)|(((uint32)bp[4])<<16)|(((uint32)bp[2])<<8)|((uint32)bp[0]))&d1)) \
-      NORMAL (Offset, (uint8 *) &dd); \
+      HI_PIXELS (NORMAL); \
    } \
     }
 

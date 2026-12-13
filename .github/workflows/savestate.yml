@@ -64,9 +64,12 @@ jobs:
             -o runahead_test -ldl
           gcc $SAN -std=gnu89 -O1 $INC tests/rom_detect_test.c \
             -o rom_detect_test -ldl
+          gcc $SAN -std=gnu99 -O1 $INC tests/render_test.c \
+            -o render_test -ldl
           ./savestate_test ./snes9x2002_libretro.so
           ./runahead_test ./snes9x2002_libretro.so
           ./rom_detect_test ./snes9x2002_libretro.so
+          ./render_test ./snes9x2002_libretro.so ./snes9x2002_libretro.so
 
       - name: Install clang sanitizer runtimes
         run: |
@@ -85,9 +88,11 @@ jobs:
           $MS -std=gnu89 $INC tests/savestate_test.c -o savestate_test -ldl
           $MS -std=gnu99 $INC tests/runahead_test.c -o runahead_test -ldl
           $MS -std=gnu89 $INC tests/rom_detect_test.c -o rom_detect_test -ldl
+          $MS -std=gnu99 $INC tests/render_test.c -o render_test -ldl
           ./savestate_test ./snes9x2002_libretro.so
           ./runahead_test ./snes9x2002_libretro.so
           ./rom_detect_test ./snes9x2002_libretro.so
+          ./render_test ./snes9x2002_libretro.so ./snes9x2002_libretro.so
 
   arm:
     runs-on: ubuntu-24.04

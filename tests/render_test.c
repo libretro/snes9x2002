@@ -1,11 +1,11 @@
 /* Renderer consistency test for snes9x2002.
  *
  * Runs the test ROMs through two builds of the core and requires every
- * frame to be identical. tests/rom/render.s covers BG modes, colour math,
- * windows, mosaic and mode 7; tests/rom/sound.s draws colour math on the
- * backdrop in multi-line spans. CI compares the ARM_ASM build at -O0 and
- * -O3: the renderer's inline asm must not depend on how the compiler
- * allocates registers around it.
+ * frame to be identical. tests/rom/render.s covers BG modes 0-3 and 5-7,
+ * colour math, windows, mosaic and mode 7; tests/rom/sound.s draws colour
+ * math on the backdrop in multi-line spans. CI compares the ARM_ASM build
+ * at -O0 and -O3: the renderer's inline asm must not depend on how the
+ * compiler allocates registers around it.
  *
  * usage: render_test <core A> <core B> */
 

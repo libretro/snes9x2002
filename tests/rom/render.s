@@ -1,6 +1,6 @@
 ; Render coverage ROM for tests/render_test.c (built by tests/rom/mkrom.py,
 ; which also generates the scene, sine and HDMA tables). Every 16 frames
-; the NMI handler loads the next scene's PPU registers: BG modes 0-3 and 7,
+; the NMI handler loads the next scene's PPU registers: BG modes 0-3, 5-7,
 ; main/sub screen layers, colour math (add, subtract, half, fixed colour),
 ; windows, mosaic and which HDMA channels run. Every frame it scrolls the
 ; layers and rotates the mode 7 matrix; HDMA changes the fixed colour and
